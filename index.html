@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>워터파크 로테이션 계산기</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
@@ -25,11 +25,7 @@
         <h1 class="text-base sm:text-lg font-bold">🌊 워터파크 로테이션 계산기</h1>
         <p class="text-[11px] text-blue-100">10:00 시작 · 30분 교대 · 17:00 막타임 (17:30 마감)</p>
       </div>
-      <button
-        type="button"
-        id="btnToggleEditor"
-        class="bg-white/20 hover:bg-white/30 text-white text-xs font-bold px-3 py-2 rounded-lg border border-white/30"
-      >
+      <button type="button" onclick="toggleEditor()" class="bg-white/20 hover:bg-white/30 text-white text-xs font-bold px-3 py-2 rounded-lg border border-white/30">
         📷 사진 / 명단 수정
       </button>
     </div>
@@ -37,52 +33,49 @@
 
   <main class="max-w-2xl mx-auto px-4 pt-4 space-y-4">
 
-    <!-- 출근표 수정 & 사진 자동인식(OCR) 패널 -->
+    <!-- 출근표 수정 & 사진 인식 패널 -->
     <section id="editorPanel" class="hidden bg-white rounded-2xl shadow-sm border border-slate-200 p-4 space-y-4">
       <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
         <div>
           <h2 class="font-bold text-slate-800 text-sm sm:text-base">출근표 사진 인식 & 명단 편집</h2>
           <p class="text-xs text-slate-500">일반 포스트 순서대로 순환합니다. (슬라이드 제외)</p>
         </div>
-        <button type="button" id="btnResetRoster" class="text-xs text-rose-600 underline font-semibold">
+        <button type="button" onclick="resetDefault()" class="text-xs text-rose-600 underline font-semibold">
           기본 명단 복원
         </button>
       </div>
 
-      <!-- 사진 업로드 영역 -->
+      <!-- 사진 업로드 -->
       <div class="bg-sky-50 border-2 border-dashed border-sky-300 rounded-xl p-3.5 text-center">
-        <label for="ocrFileInput" class="cursor-pointer block">
-          <p class="text-sm font-bold text-sky-900">🖼️ 근무표 사진 불러오기 (API 키 불필요)</p>
-          <p class="text-xs text-sky-700 mt-0.5">사진 속 일반 포스트와 이름을 자동으로 읽어옵니다.</p>
+        <label for="ocrInput" class="cursor-pointer block">
+          <p class="text-sm font-bold text-sky-900">🖼️ 근무표 사진으로 자동 입력</p>
+          <p class="text-xs text-sky-700 mt-0.5">사진 속 일반 포스트와 이름을 읽어옵니다. (API 키 불필요)</p>
           <span class="inline-block mt-2 bg-sky-600 text-white text-xs font-bold px-4 py-2 rounded-lg">
             사진 선택하기
           </span>
         </label>
-        <input id="ocrFileInput" type="file" accept="image/*" class="hidden" />
+        <input id="ocrInput" type="file" accept="image/*" class="hidden" onchange="runPhotoOCR(this)" />
 
-        <div id="ocrStatusBox" class="hidden mt-3 text-left bg-white rounded-lg p-2.5 border border-sky-200">
-          <div class="flex justify-between text-xs font-bold text-sky-800 mb-1">
-            <span id="ocrStatusText">분석 준비 중...</span>
-            <span id="ocrPercent">0%</span>
-          </div>
+        <div id="ocrBox" class="hidden mt-3 text-left bg-white rounded-lg p-2.5 border border-sky-200">
+          <p id="ocrMsg" class="text-xs font-bold text-sky-800 mb-1">준비 중...</p>
           <div class="w-full bg-slate-200 rounded-full h-2 overflow-hidden">
-            <div id="ocrBar" class="bg-sky-600 h-2 transition-all" style="width:0%"></div>
+            <div id="ocrBar" class="bg-sky-600 h-2 transition-all" style="width: 10%"></div>
           </div>
         </div>
       </div>
 
-      <!-- 명단 편집 리스트 -->
+      <!-- 명단 직접 편집 -->
       <div>
         <div class="flex items-center justify-between mb-2">
-          <span class="text-xs font-bold text-slate-600">순환 순서 (<span id="rosterCountText">10</span>명)</span>
-          <button type="button" id="btnAddRow" class="text-xs bg-slate-100 hover:bg-slate-200 font-bold px-2.5 py-1 rounded">
+          <span class="text-xs font-bold text-slate-600">순환 순서 (<span id="countLabel">10</span>명)</span>
+          <button type="button" onclick="addRow()" class="text-xs bg-slate-100 hover:bg-slate-200 font-bold px-2.5 py-1 rounded">
             + 인원 추가
           </button>
         </div>
         <div id="editorList" class="space-y-2 max-h-72 overflow-y-auto"></div>
       </div>
 
-      <button type="button" id="btnApplyRoster" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm py-2.5 rounded-xl">
+      <button type="button" onclick="saveAndClose()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm py-2.5 rounded-xl">
         적용하고 닫기
       </button>
     </section>
@@ -91,9 +84,9 @@
     <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4">
       <div class="flex items-center justify-between mb-2.5">
         <span class="text-xs font-bold text-slate-500">내 이름 선택</span>
-        <span id="badgeCount" class="text-xs font-bold text-blue-700 bg-blue-50 px-2.5 py-0.5 rounded-full">총 10명 순환</span>
+        <span id="headcountBadge" class="text-xs font-bold text-blue-700 bg-blue-50 px-2.5 py-0.5 rounded-full">총 10명 순환</span>
       </div>
-      <div id="workerButtons" class="flex flex-wrap gap-2"></div>
+      <div id="workerChips" class="flex flex-wrap gap-2"></div>
     </section>
 
     <!-- 2. 마감 위치 & 1:1 동료 휴식 겹침 -->
@@ -101,18 +94,18 @@
       <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4">
         <span class="text-xs font-bold text-indigo-700 bg-indigo-50 px-2 py-1 rounded">🏁 17:00 ~ 17:30 마지막 근무</span>
         <div class="mt-2.5 flex items-baseline gap-2">
-          <strong id="finalPostText" class="text-2xl font-extrabold text-indigo-700">-</strong>
-          <span id="finalSubText" class="text-xs font-semibold text-slate-500">에서 근무 종료</span>
+          <strong id="finalPost" class="text-2xl font-extrabold text-indigo-700">-</strong>
+          <span id="finalSub" class="text-xs font-semibold text-slate-500">에서 근무 종료</span>
         </div>
-        <p id="startPostText" class="text-xs text-slate-500 mt-2.5 pt-2 border-t border-slate-100">10:00 첫 배치: -</p>
+        <p id="startInfo" class="text-xs text-slate-500 mt-2.5 pt-2 border-t border-slate-100">10:00 첫 배치: -</p>
       </div>
 
       <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4">
         <div class="flex items-center justify-between gap-2">
           <span class="text-xs font-bold text-emerald-700 bg-emerald-50 px-2 py-1 rounded">🤝 1:1 휴식 겹침</span>
-          <select id="buddySelect" class="text-xs font-bold border border-slate-300 rounded-lg px-2 py-1 bg-slate-50"></select>
+          <select id="buddySelect" onchange="updateBuddy()" class="text-xs font-bold border border-slate-300 rounded-lg px-2 py-1 bg-slate-50"></select>
         </div>
-        <div id="buddyResult" class="mt-2.5 text-xs text-slate-600">동료를 선택하면 휴식이 겹치는 시간을 알려줍니다.</div>
+        <div id="buddyMsg" class="mt-2.5 text-xs text-slate-600">동료를 선택하면 휴식이 겹치는 시간을 알려줍니다.</div>
       </div>
     </section>
 
@@ -120,34 +113,35 @@
     <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4">
       <div class="flex items-center justify-between mb-2.5">
         <h2 class="text-sm sm:text-base font-bold text-slate-800">☕ 내 휴식 시간 & 같이 쉬는 근무자</h2>
-        <span id="breakCountBadge" class="text-xs font-bold text-amber-800 bg-amber-100 px-2.5 py-0.5 rounded-full">총 0타임</span>
+        <span id="breakBadge" class="text-xs font-bold text-amber-800 bg-amber-100 px-2.5 py-0.5 rounded-full">총 0타임</span>
       </div>
-      <div id="myBreaksContainer" class="space-y-2"></div>
+      <div id="breakList" class="space-y-2"></div>
     </section>
 
-    <!-- 4. 전체 타임별 내 동선 / 전체 시간표 탭 -->
+    <!-- 4. 전체 타임별 내 동선 / 전체 시간표 -->
     <section class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
       <div class="flex border-b border-slate-200 bg-slate-50">
-        <button type="button" id="tabMy" class="flex-1 py-3 text-xs sm:text-sm font-bold text-blue-700 border-b-2 border-blue-600 bg-white">
+        <button type="button" id="tabMy" onclick="switchTab('my')" class="flex-1 py-3 text-xs sm:text-sm font-bold text-blue-700 border-b-2 border-blue-600 bg-white">
           📋 내 시간대별 동선 (15타임)
         </button>
-        <button type="button" id="tabAll" class="flex-1 py-3 text-xs sm:text-sm font-bold text-slate-500">
+        <button type="button" id="tabAll" onclick="switchTab('all')" class="flex-1 py-3 text-xs sm:text-sm font-bold text-slate-500">
           📊 전체 근무자 시간표
         </button>
       </div>
       <div id="viewMy" class="divide-y divide-slate-100"></div>
       <div id="viewAll" class="hidden overflow-x-auto">
         <table class="w-full text-xs text-center border-collapse whitespace-nowrap">
-          <thead id="matrixHead" class="bg-slate-100 text-slate-700 font-bold"></thead>
-          <tbody id="matrixBody" class="divide-y divide-slate-100"></tbody>
+          <thead id="mHead" class="bg-slate-100 text-slate-700 font-bold"></thead>
+          <tbody id="mBody" class="divide-y divide-slate-100"></tbody>
         </table>
       </div>
     </section>
 
   </main>
 
+  <!-- [1번 스크립트] 핵심 로테이션 계산기 (독립 실행 보장) -->
   <script>
-    const DEFAULT_ROSTER = [
+    const DEFAULT_DATA = [
       { post: '힐링스파', worker: '진민호' },
       { post: '바데1', worker: '김도은' },
       { post: '휴식1', worker: '정지원' },
@@ -160,30 +154,31 @@
       { post: '휴식3', worker: '김태민(지원)' }
     ];
 
-    const SLOTS = Array.from({ length: 15 }, (_, i) => {
+    const SLOTS = [];
+    for (let i = 0; i < 15; i++) {
       const s = 600 + i * 30;
       const e = s + 30;
-      const f = (m) => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
-      return { idx: i, start: f(s), end: f(e), label: f(s) + ' ~ ' + f(e) };
-    });
+      const fmt = (m) => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+      SLOTS.push({ idx: i, start: fmt(s), end: fmt(e), label: fmt(s) + ' ~ ' + fmt(e) });
+    }
 
-    const STORAGE_KEY = 'wp_roster_v3';
-    let roster = loadSavedRoster();
+    const STORE_KEY = 'wp_calc_v4';
+    let roster = loadLocal();
     let meIdx = 0;
 
-    function loadSavedRoster() {
+    function loadLocal() {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
+        const raw = localStorage.getItem(STORE_KEY);
         if (raw) {
           const arr = JSON.parse(raw);
           if (Array.isArray(arr) && arr.length >= 2) return arr;
         }
       } catch (e) {}
-      return DEFAULT_ROSTER.map((x) => ({ ...x }));
+      return DEFAULT_DATA.map((x) => ({ post: x.post, worker: x.worker }));
     }
 
-    function saveRoster() {
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(roster)); } catch (e) {}
+    function saveLocal() {
+      try { localStorage.setItem(STORE_KEY, JSON.stringify(roster)); } catch (e) {}
     }
 
     function esc(s) {
@@ -194,131 +189,88 @@
       return String(post || '').indexOf('휴식') !== -1;
     }
 
-    function postAt(workerIdx, slotIdx) {
-      return roster[(workerIdx + slotIdx) % roster.length].post;
+    function postAt(wIdx, sIdx) {
+      return roster[(wIdx + sIdx) % roster.length].post;
     }
 
-    function renderAll() {
-      if (meIdx >= roster.length) meIdx = 0;
-      const n = roster.length;
-
-      // 1. 이름 버튼 렌더링
-      document.getElementById('badgeCount').textContent = '총 ' + n + '명 순환';
-      const btnWrap = document.getElementById('workerButtons');
-      btnWrap.innerHTML = roster.map((item, idx) => {
-        const active = idx === meIdx;
-        return '<button type="button" data-idx="' + idx + '" class="worker-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-bold border ' +
-          (active ? 'bg-blue-600 text-white border-blue-600 shadow-sm' : 'bg-slate-50 text-slate-700 border-slate-200') + '">' +
-          esc(item.worker) +
-          '<span class="block text-[10px] font-normal ' + (active ? 'text-blue-100' : 'text-slate-400') + '">' + esc(item.post) + '</span>' +
-          '</button>';
-      }).join('');
-
-      btnWrap.querySelectorAll('.worker-btn').forEach((btn) => {
-        btn.addEventListener('click', function () {
-          meIdx = Number(this.getAttribute('data-idx'));
-          renderAll();
-        });
-      });
-
-      // 2. 동료 셀렉트 갱신
-      const buddySel = document.getElementById('buddySelect');
-      const prevBuddy = buddySel.value;
-      buddySel.innerHTML = '<option value="-1">동료 선택</option>' +
-        roster.map((item, idx) => idx === meIdx ? '' : '<option value="' + idx + '">' + esc(item.worker) + '</option>').join('');
-      if (prevBuddy && prevBuddy !== String(meIdx) && Number(prevBuddy) < n) {
-        buddySel.value = prevBuddy;
-      }
-
-      // 3. 마감 위치 표시
-      const finalPost = postAt(meIdx, 14);
-      const finalEl = document.getElementById('finalPostText');
-      const finalSub = document.getElementById('finalSubText');
-      finalEl.textContent = finalPost;
-      if (isBreak(finalPost)) {
-        finalEl.className = 'text-2xl font-extrabold text-amber-600';
-        finalSub.textContent = '으로 마지막 휴식 후 퇴근';
-      } else {
-        finalEl.className = 'text-2xl font-extrabold text-indigo-700';
-        finalSub.textContent = '에서 근무 종료';
-      }
-      document.getElementById('startPostText').textContent = '10:00 첫 배치: ' + postAt(meIdx, 0) + ' (' + roster[meIdx].worker + ')';
-
-      // 4. 내 휴식 & 같이 쉬는 사람
-      const myBreaks = [];
-      SLOTS.forEach((slot) => {
-        const p = postAt(meIdx, slot.idx);
-        if (isBreak(p)) {
-          const peers = [];
-          for (let i = 0; i < n; i++) {
-            if (i === meIdx) continue;
-            const op = postAt(i, slot.idx);
-            if (isBreak(op)) peers.push(roster[i].worker + '(' + op + ')');
-          }
-          myBreaks.push({ slot, post: p, peers });
-        }
-      });
-
-      document.getElementById('breakCountBadge').textContent = '총 ' + myBreaks.length + '타임';
-      const breakBox = document.getElementById('myBreaksContainer');
-      if (myBreaks.length === 0) {
-        breakBox.innerHTML = '<p class="text-xs text-slate-400">배정된 휴식 시간이 없습니다.</p>';
-      } else {
-        breakBox.innerHTML = myBreaks.map((b) => {
-          const peerHtml = b.peers.length
-            ? b.peers.map((name) => '<span class="bg-white border border-amber-200 text-slate-800 text-xs font-bold px-2 py-0.5 rounded">' + esc(name) + '</span>').join(' ')
-            : '<span class="text-xs text-slate-400">혼자 휴식</span>';
-          return '<div class="bg-amber-50 border border-amber-200 rounded-xl p-2.5 flex flex-wrap items-center justify-between gap-2">' +
-            '<div class="flex items-center gap-2"><span class="text-xs font-extrabold text-amber-900 bg-amber-200 px-2 py-0.5 rounded">' + b.slot.label + '</span>' +
-            '<span class="text-xs font-bold text-amber-800">' + esc(b.post) + '</span></div>' +
-            '<div class="flex flex-wrap items-center gap-1"><span class="text-[11px] text-slate-500">같이 휴식:</span>' + peerHtml + '</div></div>';
-        }).join('');
-      }
-
-      // 5. 1:1 동료 겹침 결과
-      renderBuddyOverlap();
-
-      // 6. 내 15타임 리스트
-      document.getElementById('viewMy').innerHTML = SLOTS.map((slot) => {
-        const p = postAt(meIdx, slot.idx);
-        const brk = isBreak(p);
-        const last = slot.idx === 14;
-        return '<div class="px-4 py-2.5 flex items-center justify-between ' + (brk ? 'bg-amber-50/70' : last ? 'bg-indigo-50/60' : '') + '">' +
-          '<div class="flex items-center gap-2"><span class="text-xs font-bold text-slate-400 w-4">' + (slot.idx + 1) + '</span>' +
-          '<span class="text-xs sm:text-sm font-semibold text-slate-700">' + slot.label + '</span>' +
-          (last ? '<span class="text-[10px] font-bold bg-indigo-600 text-white px-1.5 py-0.5 rounded">막타임</span>' : '') +
-          '</div><span class="text-xs sm:text-sm font-bold px-2.5 py-1 rounded-lg ' +
-          (brk ? 'bg-amber-100 text-amber-900' : last ? 'bg-indigo-100 text-indigo-800' : 'bg-slate-100 text-slate-800') + '">' +
-          esc(p) + '</span></div>';
-      }).join('');
-
-      // 7. 전체 시간표 매트릭스
-      document.getElementById('matrixHead').innerHTML = '<tr><th class="py-2 px-2.5 sticky left-0 bg-slate-100 border-r border-slate-200">시간</th>' +
-        roster.map((r, i) => '<th class="py-2 px-2 ' + (i === meIdx ? 'bg-blue-100 text-blue-900' : '') + '">' + esc(r.worker) + '</th>').join('') + '</tr>';
-
-      document.getElementById('matrixBody').innerHTML = SLOTS.map((slot) => {
-        return '<tr class="' + (slot.idx === 14 ? 'bg-indigo-50/40 font-semibold' : '') + '">' +
-          '<td class="py-2 px-2.5 sticky left-0 bg-white border-r border-slate-200 font-semibold text-slate-600">' + slot.start + '~' + slot.end + '</td>' +
-          roster.map((_, wi) => {
-            const p = postAt(wi, slot.idx);
-            const brk = isBreak(p);
-            return '<td class="py-2 px-2 ' + (brk ? 'bg-amber-100 text-amber-900 font-bold' : wi === meIdx ? 'bg-blue-50 text-blue-900 font-semibold' : '') + '">' + esc(p) + '</td>';
-          }).join('') + '</tr>';
-      }).join('');
+    function selectWorker(i) {
+      meIdx = i;
+      render();
     }
 
-    function renderBuddyOverlap() {
+    function toggleEditor() {
+      const panel = document.getElementById('editorPanel');
+      panel.classList.toggle('hidden');
+      if (!panel.classList.contains('hidden')) renderEditor();
+    }
+
+    function renderEditor() {
+      document.getElementById('countLabel').textContent = roster.length;
+      document.getElementById('editorList').innerHTML = roster.map((item, i) =>
+        '<div class="flex items-center gap-1.5 bg-slate-50 p-2 rounded-lg border border-slate-200">' +
+        '<span class="text-xs font-bold text-slate-400 w-4">' + (i + 1) + '</span>' +
+        '<input type="text" value="' + esc(item.post) + '" oninput="editField(' + i + ',\'post\',this.value)" class="w-1/2 text-xs font-bold bg-white border border-slate-300 rounded px-2 py-1.5" placeholder="포스트" />' +
+        '<input type="text" value="' + esc(item.worker) + '" oninput="editField(' + i + ',\'worker\',this.value)" class="w-1/2 text-xs font-bold bg-white border border-slate-300 rounded px-2 py-1.5" placeholder="이름" />' +
+        '<button type="button" onclick="removeRow(' + i + ')" class="text-rose-500 font-bold px-1.5 text-xs">✕</button></div>'
+      ).join('');
+    }
+
+    function editField(i, key, val) {
+      if (roster[i]) roster[i][key] = val;
+    }
+
+    function addRow() {
+      roster.push({ post: '포스트' + (roster.length + 1), worker: '근무자' + (roster.length + 1) });
+      renderEditor();
+    }
+
+    function removeRow(i) {
+      if (roster.length <= 2) return alert('최소 2명 이상 필요합니다.');
+      roster.splice(i, 1);
+      renderEditor();
+    }
+
+    function saveAndClose() {
+      roster = roster.map((r) => ({ post: r.post.trim(), worker: r.worker.trim() })).filter((r) => r.post || r.worker);
+      if (roster.length < 2) return alert('최소 2명 이상 입력해 주세요.');
+      saveLocal();
+      render();
+      document.getElementById('editorPanel').classList.add('hidden');
+    }
+
+    function resetDefault() {
+      if (!confirm('기본 출근표 명단으로 초기화할까요?')) return;
+      roster = DEFAULT_DATA.map((x) => ({ post: x.post, worker: x.worker }));
+      meIdx = 0;
+      saveLocal();
+      renderEditor();
+      render();
+    }
+
+    function switchTab(mode) {
+      const isMy = mode === 'my';
+      document.getElementById('tabMy').className = isMy
+        ? 'flex-1 py-3 text-xs sm:text-sm font-bold text-blue-700 border-b-2 border-blue-600 bg-white'
+        : 'flex-1 py-3 text-xs sm:text-sm font-bold text-slate-500';
+      document.getElementById('tabAll').className = !isMy
+        ? 'flex-1 py-3 text-xs sm:text-sm font-bold text-blue-700 border-b-2 border-blue-600 bg-white'
+        : 'flex-1 py-3 text-xs sm:text-sm font-bold text-slate-500';
+      document.getElementById('viewMy').classList.toggle('hidden', !isMy);
+      document.getElementById('viewAll').classList.toggle('hidden', isMy);
+    }
+
+    function updateBuddy() {
       const bIdx = Number(document.getElementById('buddySelect').value);
-      const box = document.getElementById('buddyResult');
+      const box = document.getElementById('buddyMsg');
       if (bIdx < 0 || bIdx >= roster.length || bIdx === meIdx) {
         box.innerHTML = '<span class="text-slate-400">오른쪽에서 동료를 선택하면 휴식이 겹치는 시간을 계산합니다.</span>';
         return;
       }
       const hits = [];
-      SLOTS.forEach((slot) => {
-        const p1 = postAt(meIdx, slot.idx);
-        const p2 = postAt(bIdx, slot.idx);
-        if (isBreak(p1) && isBreak(p2)) hits.push(slot.start + '~' + slot.end + ' (' + p1 + '/' + p2 + ')');
+      SLOTS.forEach((s) => {
+        const p1 = postAt(meIdx, s.idx);
+        const p2 = postAt(bIdx, s.idx);
+        if (isBreak(p1) && isBreak(p2)) hits.push(s.start + '~' + s.end + ' (' + p1 + '/' + p2 + ')');
       });
       if (hits.length === 0) {
         box.innerHTML = '<strong class="text-rose-600">' + esc(roster[bIdx].worker) + '님과는 겹치는 휴식이 없습니다.</strong>';
@@ -328,213 +280,214 @@
       }
     }
 
-    function renderEditor() {
-      document.getElementById('rosterCountText').textContent = roster.length;
-      const list = document.getElementById('editorList');
-      list.innerHTML = roster.map((item, idx) =>
-        '<div class="flex items-center gap-1.5 bg-slate-50 p-2 rounded-lg border border-slate-200">' +
-        '<span class="text-xs font-bold text-slate-400 w-4">' + (idx + 1) + '</span>' +
-        '<input type="text" data-idx="' + idx + '" data-key="post" value="' + esc(item.post) + '" class="edit-inp w-1/2 text-xs font-bold bg-white border border-slate-300 rounded px-2 py-1.5" placeholder="포스트" />' +
-        '<input type="text" data-idx="' + idx + '" data-key="worker" value="' + esc(item.worker) + '" class="edit-inp w-1/2 text-xs font-bold bg-white border border-slate-300 rounded px-2 py-1.5" placeholder="이름" />' +
-        '<button type="button" data-del="' + idx + '" class="del-btn text-rose-500 font-bold px-1.5 text-xs">✕</button></div>'
+    function render() {
+      if (meIdx >= roster.length) meIdx = 0;
+      const n = roster.length;
+
+      document.getElementById('headcountBadge').textContent = '총 ' + n + '명 순환';
+      document.getElementById('workerChips').innerHTML = roster.map((item, i) => {
+        const on = i === meIdx;
+        return '<button type="button" onclick="selectWorker(' + i + ')" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-bold border ' +
+          (on ? 'bg-blue-600 text-white border-blue-600 shadow-sm' : 'bg-slate-50 text-slate-700 border-slate-200') + '">' +
+          esc(item.worker) + '<span class="block text-[10px] font-normal ' + (on ? 'text-blue-100' : 'text-slate-400') + '">' + esc(item.post) + '</span></button>';
+      }).join('');
+
+      const sel = document.getElementById('buddySelect');
+      const prev = sel.value;
+      sel.innerHTML = '<option value="-1">동료 선택</option>' +
+        roster.map((item, i) => i === meIdx ? '' : '<option value="' + i + '">' + esc(item.worker) + '</option>').join('');
+      if (prev && prev !== String(meIdx) && Number(prev) < n) sel.value = prev;
+
+      const lastP = postAt(meIdx, 14);
+      const fEl = document.getElementById('finalPost');
+      const fSub = document.getElementById('finalSub');
+      fEl.textContent = lastP;
+      if (isBreak(lastP)) {
+        fEl.className = 'text-2xl font-extrabold text-amber-600';
+        fSub.textContent = '으로 마지막 휴식 후 퇴근';
+      } else {
+        fEl.className = 'text-2xl font-extrabold text-indigo-700';
+        fSub.textContent = '에서 근무 종료';
+      }
+      document.getElementById('startInfo').textContent = '10:00 첫 배치: ' + postAt(meIdx, 0) + ' (' + roster[meIdx].worker + ')';
+
+      const myBreaks = [];
+      SLOTS.forEach((s) => {
+        const p = postAt(meIdx, s.idx);
+        if (isBreak(p)) {
+          const peers = [];
+          for (let i = 0; i < n; i++) {
+            if (i === meIdx) continue;
+            const op = postAt(i, s.idx);
+            if (isBreak(op)) peers.push(roster[i].worker + '(' + op + ')');
+          }
+          myBreaks.push({ slot: s, post: p, peers: peers });
+        }
+      });
+
+      document.getElementById('breakBadge').textContent = '총 ' + myBreaks.length + '타임';
+      const bList = document.getElementById('breakList');
+      bList.innerHTML = myBreaks.length === 0
+        ? '<p class="text-xs text-slate-400">배정된 휴식 시간이 없습니다.</p>'
+        : myBreaks.map((b) => {
+            const pHtml = b.peers.length
+              ? b.peers.map((nm) => '<span class="bg-white border border-amber-200 text-slate-800 text-xs font-bold px-2 py-0.5 rounded">' + esc(nm) + '</span>').join(' ')
+              : '<span class="text-xs text-slate-400">혼자 휴식</span>';
+            return '<div class="bg-amber-50 border border-amber-200 rounded-xl p-2.5 flex flex-wrap items-center justify-between gap-2">' +
+              '<div class="flex items-center gap-2"><span class="text-xs font-extrabold text-amber-900 bg-amber-200 px-2 py-0.5 rounded">' + b.slot.label + '</span>' +
+              '<span class="text-xs font-bold text-amber-800">' + esc(b.post) + '</span></div>' +
+              '<div class="flex flex-wrap items-center gap-1"><span class="text-[11px] text-slate-500">같이 휴식:</span>' + pHtml + '</div></div>';
+          }).join('');
+
+      updateBuddy();
+
+      document.getElementById('viewMy').innerHTML = SLOTS.map((s) => {
+        const p = postAt(meIdx, s.idx);
+        const brk = isBreak(p);
+        const last = s.idx === 14;
+        return '<div class="px-4 py-2.5 flex items-center justify-between ' + (brk ? 'bg-amber-50/70' : last ? 'bg-indigo-50/60' : '') + '">' +
+          '<div class="flex items-center gap-2"><span class="text-xs font-bold text-slate-400 w-4">' + (s.idx + 1) + '</span>' +
+          '<span class="text-xs sm:text-sm font-semibold text-slate-700">' + s.label + '</span>' +
+          (last ? '<span class="text-[10px] font-bold bg-indigo-600 text-white px-1.5 py-0.5 rounded">막타임</span>' : '') +
+          '</div><span class="text-xs sm:text-sm font-bold px-2.5 py-1 rounded-lg ' +
+          (brk ? 'bg-amber-100 text-amber-900' : last ? 'bg-indigo-100 text-indigo-800' : 'bg-slate-100 text-slate-800') + '">' + esc(p) + '</span></div>';
+      }).join('');
+
+      document.getElementById('mHead').innerHTML = '<tr><th class="py-2 px-2.5 sticky left-0 bg-slate-100 border-r border-slate-200">시간</th>' +
+        roster.map((r, i) => '<th class="py-2 px-2 ' + (i === meIdx ? 'bg-blue-100 text-blue-900' : '') + '">' + esc(r.worker) + '</th>').join('') + '</tr>';
+
+      document.getElementById('mBody').innerHTML = SLOTS.map((s) =>
+        '<tr class="' + (s.idx === 14 ? 'bg-indigo-50/40 font-semibold' : '') + '">' +
+        '<td class="py-2 px-2.5 sticky left-0 bg-white border-r border-slate-200 font-semibold text-slate-600">' + s.start + '~' + s.end + '</td>' +
+        roster.map((_, wi) => {
+          const p = postAt(wi, s.idx);
+          const brk = isBreak(p);
+          return '<td class="py-2 px-2 ' + (brk ? 'bg-amber-100 text-amber-900 font-bold' : wi === meIdx ? 'bg-blue-50 text-blue-900 font-semibold' : '') + '">' + esc(p) + '</td>';
+        }).join('') + '</tr>'
       ).join('');
-
-      list.querySelectorAll('.edit-inp').forEach((inp) => {
-        inp.addEventListener('input', function () {
-          const i = Number(this.getAttribute('data-idx'));
-          const k = this.getAttribute('data-key');
-          roster[i][k] = this.value;
-        });
-      });
-
-      list.querySelectorAll('.del-btn').forEach((btn) => {
-        btn.addEventListener('click', function () {
-          if (roster.length <= 2) return alert('최소 2명 이상 필요합니다.');
-          roster.splice(Number(this.getAttribute('data-del')), 1);
-          renderEditor();
-        });
-      });
     }
 
-    // 버튼 이벤트 연결
-    document.getElementById('btnToggleEditor').addEventListener('click', () => {
-      const panel = document.getElementById('editorPanel');
-      panel.classList.toggle('hidden');
-      if (!panel.classList.contains('hidden')) renderEditor();
-    });
+    render();
+  </script>
 
-    document.getElementById('btnAddRow').addEventListener('click', () => {
-      roster.push({ post: '포스트' + (roster.length + 1), worker: '근무자' + (roster.length + 1) });
-      renderEditor();
-    });
-
-    document.getElementById('btnApplyRoster').addEventListener('click', () => {
-      roster = roster.map((r) => ({ post: r.post.trim(), worker: r.worker.trim() })).filter((r) => r.post || r.worker);
-      if (roster.length < 2) return alert('최소 2명 이상 입력해 주세요.');
-      saveRoster();
-      renderAll();
-      document.getElementById('editorPanel').classList.add('hidden');
-    });
-
-    document.getElementById('btnResetRoster').addEventListener('click', () => {
-      if (!confirm('기본 출근표 명단으로 되돌릴까요?')) return;
-      roster = DEFAULT_ROSTER.map((x) => ({ ...x }));
-      meIdx = 0;
-      saveRoster();
-      renderEditor();
-      renderAll();
-    });
-
-    document.getElementById('buddySelect').addEventListener('change', renderBuddyOverlap);
-
-    document.getElementById('tabMy').addEventListener('click', () => {
-      document.getElementById('tabMy').className = 'flex-1 py-3 text-xs sm:text-sm font-bold text-blue-700 border-b-2 border-blue-600 bg-white';
-      document.getElementById('tabAll').className = 'flex-1 py-3 text-xs sm:text-sm font-bold text-slate-500';
-      document.getElementById('viewMy').classList.remove('hidden');
-      document.getElementById('viewAll').classList.add('hidden');
-    });
-
-    document.getElementById('tabAll').addEventListener('click', () => {
-      document.getElementById('tabAll').className = 'flex-1 py-3 text-xs sm:text-sm font-bold text-blue-700 border-b-2 border-blue-600 bg-white';
-      document.getElementById('tabMy').className = 'flex-1 py-3 text-xs sm:text-sm font-bold text-slate-500';
-      document.getElementById('viewAll').classList.remove('hidden');
-      document.getElementById('viewMy').classList.add('hidden');
-    });
-
-    // 사진 업로드 시에만 Tesseract.js 동적 로드 후 OCR 실행
-    function loadTesseractScript() {
-      return new Promise((resolve, reject) => {
-        if (window.Tesseract) return resolve(window.Tesseract);
-        const s = document.createElement('script');
-        s.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
-        s.onload = () => resolve(window.Tesseract);
-        s.onerror = () => reject(new Error('OCR 엔진을 불러오지 못했습니다.'));
-        document.head.appendChild(s);
-      });
-    }
-
-    document.getElementById('ocrFileInput').addEventListener('change', async function (e) {
-      const file = e.target.files && e.target.files[0];
+  <!-- [2번 스크립트] 사진 자동 인식 기능 (완전 분리) -->
+  <script>
+    async function runPhotoOCR(input) {
+      const file = input.files && input.files[0];
       if (!file) return;
 
-      const box = document.getElementById('ocrStatusBox');
-      const txt = document.getElementById('ocrStatusText');
-      const pct = document.getElementById('ocrPercent');
+      const box = document.getElementById('ocrBox');
+      const msg = document.getElementById('ocrMsg');
       const bar = document.getElementById('ocrBar');
       box.classList.remove('hidden');
-      txt.textContent = 'OCR 엔진 준비 중...';
-      pct.textContent = '10%';
-      bar.style.width = '10%';
+      msg.textContent = '인식 엔진 불러오는 중...';
+      bar.style.width = '15%';
 
       try {
-        const Tesseract = await loadTesseractScript();
-        const url = URL.createObjectURL(file);
-        const canvas = await makeHighContrastCanvas(url);
+        if (!window.Tesseract) {
+          await new Promise((ok, fail) => {
+            const sc = document.createElement('script');
+            sc.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+            sc.onload = ok;
+            sc.onerror = () => fail(new Error('인터넷 연결을 확인해 주세요.'));
+            document.head.appendChild(sc);
+          });
+        }
 
-        const res = await Tesseract.recognize(canvas, 'kor+eng', {
-          logger: (m) => {
-            if (m.status === 'recognizing text') {
-              const p = 30 + Math.round((m.progress || 0) * 70);
-              txt.textContent = '근무표 글자 읽는 중...';
-              pct.textContent = p + '%';
-              bar.style.width = p + '%';
+        msg.textContent = '이미지 선명도 보정 중...';
+        bar.style.width = '35%';
+
+        const canvas = await new Promise((ok, fail) => {
+          const img = new Image();
+          img.onload = () => {
+            const scale = img.width < 1200 ? 2 : 1.4;
+            const c = document.createElement('canvas');
+            c.width = Math.round(img.width * scale);
+            c.height = Math.round(img.height * scale);
+            const ctx = c.getContext('2d');
+            ctx.drawImage(img, 0, 0, c.width, c.height);
+            const d = ctx.getImageData(0, 0, c.width, c.height);
+            for (let i = 0; i < d.data.length; i += 4) {
+              const g = 0.299 * d.data[i] + 0.587 * d.data[i + 1] + 0.114 * d.data[i + 2];
+              const v = g > 170 ? 255 : g < 95 ? 0 : (g - 95) * (255 / 75);
+              d.data[i] = d.data[i + 1] = d.data[i + 2] = v;
             }
+            ctx.putImageData(d, 0, 0);
+            ok(c);
+          };
+          img.onerror = fail;
+          img.src = URL.createObjectURL(file);
+        });
+
+        msg.textContent = '근무표 글자 읽는 중 (최초 1회 3~5초 소요)...';
+        bar.style.width = '65%';
+
+        const res = await window.Tesseract.recognize(canvas, 'kor+eng');
+        const words = (res.data && res.data.words) || [];
+        const W = canvas.width;
+        const H = canvas.height;
+
+        let topY = 0, botY = H, leftX = 0;
+        words.forEach((w) => {
+          const t = (w.text || '').replace(/\s+/g, '');
+          const cy = (w.bbox.y0 + w.bbox.y1) / 2;
+          if (/근무표|요일|시즌|주중|주말|휴무/.test(t) && cy < H * 0.45) topY = Math.max(topY, w.bbox.y1 + 4);
+          if (/슬라이드/.test(t) && cy > H * 0.45) botY = Math.min(botY, w.bbox.y0 - 4);
+          if (/일반|포스|10명|9명|11명|8명/.test(t) && w.bbox.x1 < W * 0.22 && cy >= topY && cy <= botY) leftX = Math.max(leftX, w.bbox.x1 + 4);
+        });
+
+        const filtered = words.filter((w) => {
+          const cx = (w.bbox.x0 + w.bbox.x1) / 2;
+          const cy = (w.bbox.y0 + w.bbox.y1) / 2;
+          const t = (w.text || '').replace(/\s+/g, '');
+          return t && cy >= topY && cy <= botY && cx >= leftX && !/^(일반|포스트|포스|트|\d+명)$/.test(t);
+        }).sort((a, b) => (a.bbox.x0 + a.bbox.x1) / 2 - (b.bbox.x0 + b.bbox.x1) / 2);
+
+        const cols = [];
+        const gapX = Math.max(32, (W - leftX) / 14);
+        filtered.forEach((w) => {
+          const cx = (w.bbox.x0 + w.bbox.x1) / 2;
+          const last = cols[cols.length - 1];
+          if (last && Math.abs(cx - last.cx) < gapX) {
+            last.items.push(w);
+            last.cx = last.items.reduce((s, it) => s + (it.bbox.x0 + it.bbox.x1) / 2, 0) / last.items.length;
+          } else {
+            cols.push({ cx: cx, items: [w] });
           }
         });
 
-        const parsed = extractRosterFromWords(res.data.words || [], canvas.width, canvas.height);
+        const parsed = [];
+        cols.forEach((col) => {
+          col.items.sort((a, b) => a.bbox.y0 - b.bbox.y0);
+          if (col.items.length < 2) return;
+          let split = 1, maxGap = -1;
+          for (let i = 1; i < col.items.length; i++) {
+            const g = col.items[i].bbox.y0 - col.items[i - 1].bbox.y1;
+            if (g > maxGap) { maxGap = g; split = i; }
+          }
+          const post = col.items.slice(0, split).map((i) => i.text).join('').replace(/\s+/g, '')
+            .replace(/바데[lIㅣ]/g, '바데1').replace(/휴식[lIㅣ]/g, '휴식1').replace(/유수[lIㅣ]/g, '유수1');
+          const worker = col.items.slice(split).map((i) => i.text).join('').replace(/\s+/g, '');
+          if (post && worker) parsed.push({ post: post, worker: worker });
+        });
+
         if (parsed.length >= 2) {
           roster = parsed;
           meIdx = 0;
-          saveRoster();
+          saveLocal();
           renderEditor();
-          renderAll();
-          txt.textContent = '✅ ' + parsed.length + '명 인식 완료! 오타가 있으면 아래에서 수정하세요.';
-          pct.textContent = '100%';
+          render();
+          msg.textContent = '✅ ' + parsed.length + '명 인식 완료! 오타가 있다면 아래 칸에서 수정하세요.';
           bar.style.width = '100%';
         } else {
-          txt.textContent = '⚠️ 자동 분리에 실패했습니다. 아래 입력칸에서 직접 수정해 주세요.';
+          msg.textContent = '⚠️ 표를 자동 분리하지 못했습니다. 아래 입력칸에서 직접 수정해 주세요.';
         }
       } catch (err) {
-        txt.textContent = '❌ 오류: ' + (err.message || '사진 분석 실패');
+        msg.textContent = '❌ 오류: ' + (err.message || '사진 분석 실패');
       } finally {
-        e.target.value = '';
+        input.value = '';
       }
-    });
-
-    function makeHighContrastCanvas(src) {
-      return new Promise((resolve, reject) => {
-        const img = new Image();
-        img.onload = () => {
-          const scale = img.width < 1200 ? 2 : 1.4;
-          const c = document.createElement('canvas');
-          c.width = Math.round(img.width * scale);
-          c.height = Math.round(img.height * scale);
-          const ctx = c.getContext('2d');
-          ctx.drawImage(img, 0, 0, c.width, c.height);
-          const d = ctx.getImageData(0, 0, c.width, c.height);
-          for (let i = 0; i < d.data.length; i += 4) {
-            const g = 0.299 * d.data[i] + 0.587 * d.data[i + 1] + 0.114 * d.data[i + 2];
-            const v = g > 170 ? 255 : g < 95 ? 0 : (g - 95) * (255 / 75);
-            d.data[i] = d.data[i + 1] = d.data[i + 2] = v;
-          }
-          ctx.putImageData(d, 0, 0);
-          resolve(c);
-        };
-        img.onerror = reject;
-        img.src = src;
-      });
     }
-
-    function extractRosterFromWords(words, W, H) {
-      let topY = 0, botY = H, leftX = 0;
-      words.forEach((w) => {
-        const t = (w.text || '').replace(/\s+/g, '');
-        const cy = (w.bbox.y0 + w.bbox.y1) / 2;
-        if (/근무표|요일|시즌|주중|주말|휴무/.test(t) && cy < H * 0.45) topY = Math.max(topY, w.bbox.y1 + 4);
-        if (/슬라이드/.test(t) && cy > H * 0.45) botY = Math.min(botY, w.bbox.y0 - 4);
-        if (/일반|포스|10명|9명|11명|8명/.test(t) && w.bbox.x1 < W * 0.22 && cy >= topY && cy <= botY) leftX = Math.max(leftX, w.bbox.x1 + 4);
-      });
-
-      const filtered = words.filter((w) => {
-        const cx = (w.bbox.x0 + w.bbox.x1) / 2;
-        const cy = (w.bbox.y0 + w.bbox.y1) / 2;
-        const t = (w.text || '').replace(/\s+/g, '');
-        return t && cy >= topY && cy <= botY && cx >= leftX && !/^(일반|포스트|포스|트|\d+명)$/.test(t);
-      }).sort((a, b) => (a.bbox.x0 + a.bbox.x1) / 2 - (b.bbox.x0 + b.bbox.x1) / 2);
-
-      const cols = [];
-      const gapX = Math.max(32, (W - leftX) / 14);
-      filtered.forEach((w) => {
-        const cx = (w.bbox.x0 + w.bbox.x1) / 2;
-        const last = cols[cols.length - 1];
-        if (last && Math.abs(cx - last.cx) < gapX) {
-          last.items.push(w);
-          last.cx = last.items.reduce((s, it) => s + (it.bbox.x0 + it.bbox.x1) / 2, 0) / last.items.length;
-        } else {
-          cols.push({ cx, items: [w] });
-        }
-      });
-
-      const out = [];
-      cols.forEach((col) => {
-        col.items.sort((a, b) => a.bbox.y0 - b.bbox.y0);
-        if (col.items.length < 2) return;
-        let split = 1, maxGap = -1;
-        for (let i = 1; i < col.items.length; i++) {
-          const g = col.items[i].bbox.y0 - col.items[i - 1].bbox.y1;
-          if (g > maxGap) { maxGap = g; split = i; }
-        }
-        const post = col.items.slice(0, split).map((i) => i.text).join('').replace(/\s+/g, '')
-          .replace(/바데[lIㅣ]/g, '바데1').replace(/휴식[lIㅣ]/g, '휴식1').replace(/유수[lIㅣ]/g, '유수1');
-        const worker = col.items.slice(split).map((i) => i.text).join('').replace(/\s+/g, '');
-        if (post && worker) out.push({ post, worker });
-      });
-      return out;
-    }
-
-    // 즉시 초기 실행
-    renderAll();
   </script>
 </body>
 </html>
