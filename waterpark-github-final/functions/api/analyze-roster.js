@@ -65,7 +65,7 @@ export async function onRequestPost({ request, env }) {
       return json({ error: "사진 용량은 8MB 이하로 올려주세요." }, 413);
     }
 
-    const model = String(env.GEMINI_MODEL || "gemini-3.8-flash").trim();
+    const model = String(env.GEMINI_MODEL || "gemini-3.5-flash-lite").trim();
     if (!/^[a-zA-Z0-9._-]+$/.test(model)) {
       return json({ error: "GEMINI_MODEL 설정값이 올바르지 않습니다." }, 500);
     }
