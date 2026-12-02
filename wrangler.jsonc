@@ -2,7 +2,7 @@
 {
   "name": "work-schedule",
   "main": "worker.js",
-  "compatibility_date": "2026-12-02",
+  "compatibility_date": "2026-11-26",
   "assets": {
     "directory": "./waterpark-github-final",
     "binding": "ASSETS",
