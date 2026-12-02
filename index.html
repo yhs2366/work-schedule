@@ -19,123 +19,99 @@
 </head>
 <body class="text-slate-800 antialiased pb-12">
 
+  <!-- Top Header -->
   <header class="bg-gradient-to-r from-sky-700 via-cyan-700 to-teal-700 text-white shadow-md sticky top-0 z-30">
-    <div class="max-w-3xl mx-auto px-4 py-3.5 flex items-center justify-between">
-      <div class="flex items-center gap-2.5">
-        <div class="w-9 h-9 rounded-xl bg-white/15 backdrop-blur-sm flex items-center justify-center border border-white/20">
+    <div class="max-w-3xl mx-auto px-4 py-3.5 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center border border-white/20 shrink-0">
           <svg class="w-5 h-5 text-cyan-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
           </svg>
         </div>
-        <div>
-          <h1 class="text-base sm:text-lg font-extrabold tracking-tight leading-tight">워터파크 로테이션 계산기</h1>
-          <p id="headerSubtitle" class="text-xs text-cyan-100/90 font-medium">12월 2일 수요일 · 10:00~17:30 (30분 교대)</p>
+        <div class="truncate">
+          <h1 class="text-base sm:text-lg font-extrabold tracking-tight leading-tight truncate">워터파크 로테이션 계산기</h1>
+          <p id="headerSubtitle" class="text-xs text-cyan-100/90 font-medium truncate">12월 2일 수요일 · 10:00~17:30 (30분 교대)</p>
         </div>
       </div>
 
-      <button id="toggleRosterBtn" type="button" class="px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 active:bg-white/30 text-xs font-semibold border border-white/25 transition flex items-center gap-1.5">
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-        </svg>
-        <span id="toggleRosterText">출근표 수정</span>
-      </button>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="copySummaryBtn" type="button" class="px-2.5 py-1.5 rounded-xl bg-emerald-500/25 hover:bg-emerald-500/35 text-xs font-bold border border-emerald-300/30 transition">
+          요약 복사
+        </button>
+        <button id="toggleRosterBtn" type="button" class="px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-xs font-semibold border border-white/25 transition">
+          <span id="toggleRosterText">출근표 수정</span>
+        </button>
+      </div>
     </div>
   </header>
 
-  <div id="toastBanner" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 max-w-md w-[92%] px-4 py-3 rounded-2xl shadow-xl text-xs sm:text-sm font-medium text-white flex items-center justify-between gap-3 transition-all">
-    <span id="toastMessage">알림 메시지</span>
+  <!-- Toast Banner -->
+  <div id="toastBanner" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 max-w-md w-[92%] px-4 py-3 rounded-2xl shadow-xl text-xs sm:text-sm font-medium text-white flex items-center justify-between gap-3">
+    <span id="toastMessage">알림</span>
     <button type="button" onclick="hideToast()" class="text-white/80 hover:text-white text-xs font-bold px-1.5 py-0.5 shrink-0">닫기</button>
   </div>
 
   <main class="max-w-3xl mx-auto px-4 pt-4 space-y-4">
 
-    <section id="rosterSetupPanel" class="hidden bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden transition-all">
+    <!-- Roster Editor & Text Paste Parser -->
+    <section id="rosterSetupPanel" class="hidden bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
       <div class="p-4 bg-slate-50 border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 class="text-sm font-bold text-slate-800">출근표 설정 (일반 포스트 순환 순서)</h2>
-          <p class="text-xs text-slate-500 mt-0.5">10:00 오픈 배치를 순서대로 입력하면 17:30까지 자동 순환합니다.</p>
+          <h2 class="text-sm font-bold text-slate-800">출근표 설정 (10:00 오픈 순환 순서)</h2>
+          <p class="text-xs text-slate-500 mt-0.5">직접 수정하거나, 아래에 명단 텍스트를 붙여넣어 한 번에 반영하세요.</p>
         </div>
-
-        <div class="flex items-center gap-2">
-          <label for="ocrImageInput" class="cursor-pointer px-3 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 active:bg-sky-800 text-white text-xs font-bold shadow-sm transition flex items-center gap-1.5">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
-            </svg>
-            <span>사진 자동 인식</span>
-          </label>
-          <input id="ocrImageInput" type="file" accept="image/*" class="hidden">
-
-          <button id="resetDefaultBtn" type="button" class="px-3 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-600 border border-slate-300 text-xs font-semibold transition">
-            예시 초기화
-          </button>
-        </div>
+        <button id="resetDefaultBtn" type="button" class="px-3 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-600 border border-slate-300 text-xs font-semibold transition">
+          예시 초기화
+        </button>
       </div>
 
-      <div class="px-4 py-3 bg-amber-50/70 border-b border-amber-200/70 space-y-1.5">
+      <!-- Quick Text Paste Box -->
+      <div class="p-4 bg-sky-50/60 border-b border-sky-200/70 space-y-2">
         <div class="flex items-center justify-between gap-2">
-          <label for="geminiApiKeyInput" class="text-xs font-bold text-amber-950 flex items-center gap-1.5">
-            <span>🔑 Gemini API 키 (이 기기에만 저장)</span>
-          </label>
-          <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="text-[11px] font-bold text-sky-700 hover:underline shrink-0">
-            AI Studio 키 관리 →
-          </a>
+          <label for="pasteRosterText" class="text-xs font-bold text-sky-950">📋 공지/추출 텍스트 빠른 입력</label>
+          <span class="text-[11px] text-sky-700">예: 힐링스파 진민호 / 바데1 김도은 / 휴식1 정지원</span>
         </div>
-        <div class="flex items-center gap-2">
-          <input
-            id="geminiApiKeyInput"
-            type="text"
-            autocomplete="off"
-            spellcheck="false"
-            placeholder="발급받은 API 키 붙여넣기"
-            class="flex-1 px-3 py-1.5 text-xs font-medium bg-white border border-amber-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-500"
-          />
-          <button
-            id="saveApiKeyBtn"
-            type="button"
-            class="px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shrink-0 transition"
-          >
-            키 저장
+        <textarea
+          id="pasteRosterText"
+          rows="3"
+          placeholder="힐링스파 진민호 / 바데1 김도은 / 휴식1 정지원 ... (줄바꿈이나 /, , 로 구분 가능)"
+          class="w-full p-2.5 text-xs bg-white border border-sky-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-500"
+        ></textarea>
+        <div class="flex justify-end">
+          <button id="applyPastedRosterBtn" type="button" class="px-3.5 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold transition">
+            텍스트로 명단 반영
           </button>
         </div>
-        <p id="apiKeyStatusText" class="text-[11px] text-amber-800/80">
-          API 키를 저장한 뒤 사진을 올려주세요.
-        </p>
       </div>
 
-      <div id="ocrLoadingBox" class="hidden p-4 bg-sky-50 border-b border-sky-100 flex items-center gap-3">
-        <div class="w-5 h-5 border-2 border-sky-600 border-t-transparent rounded-full animate-spin shrink-0"></div>
-        <div class="text-xs text-sky-900">
-          <p id="ocrStatusTitle" class="font-bold">AI가 근무표 이미지를 분석하고 있습니다...</p>
-          <p class="text-sky-700 mt-0.5">날짜와 일반 포스트 순서, 근무자 이름을 자동으로 추출 중입니다.</p>
-        </div>
-      </div>
-
+      <!-- Date Input -->
       <div class="px-4 pt-3 pb-1 flex items-center gap-2">
         <label for="dateLabelInput" class="text-xs font-bold text-slate-600 shrink-0">근무 일자:</label>
-        <input id="dateLabelInput" type="text" value="12월 2일 수요일" placeholder="예: 12월 2일 수요일" class="w-full sm:w-64 px-3 py-1.5 text-xs font-medium bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-500">
+        <input id="dateLabelInput" type="text" value="12월 2일 수요일" class="w-full sm:w-64 px-3 py-1.5 text-xs font-medium bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-500">
       </div>
 
+      <!-- Row Editor -->
       <div class="p-4 space-y-2">
         <div class="grid grid-cols-12 gap-2 text-[11px] font-bold text-slate-400 px-1">
           <div class="col-span-1 text-center">순서</div>
-          <div class="col-span-5">포스트명 ('휴식' 포함 시 휴식 인식)</div>
+          <div class="col-span-5">포스트명 ('휴식' 포함 시 휴식)</div>
           <div class="col-span-5">근무자 이름</div>
           <div class="col-span-1 text-center">삭제</div>
         </div>
         <div id="rosterEditorList" class="space-y-2"></div>
 
-        <div class="pt-2 flex flex-wrap items-center justify-between gap-2">
-          <button id="addPostRowBtn" type="button" class="px-3.5 py-2 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-700 border border-teal-200 text-xs font-bold transition flex items-center gap-1">
-            <span>+ 포스트 칸 추가</span>
+        <div class="pt-2 flex items-center justify-between gap-2">
+          <button id="addPostRowBtn" type="button" class="px-3.5 py-2 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-700 border border-teal-200 text-xs font-bold transition">
+            + 포스트 추가
           </button>
           <button id="closeRosterPanelBtn" type="button" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold transition">
-            수정 완료 및 닫기
+            닫기
           </button>
         </div>
       </div>
     </section>
 
+    <!-- 1. Worker Selector -->
     <section class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80">
       <div class="flex items-center justify-between mb-2.5">
         <div class="flex items-center gap-1.5">
@@ -147,15 +123,16 @@
       <div id="workerSelectorContainer" class="flex flex-wrap gap-2"></div>
     </section>
 
+    <!-- 2. Closing Card & 1:1 Break Overlap -->
     <section class="grid grid-cols-1 sm:grid-cols-2 gap-3">
       <div class="bg-gradient-to-br from-slate-800 to-slate-900 text-white rounded-2xl p-4 shadow-sm flex flex-col justify-between">
         <div>
           <div class="flex items-center justify-between">
-            <span class="text-xs font-semibold text-cyan-300 tracking-wide">17:00 ~ 17:30 마감 포스트</span>
-            <span class="px-2 py-0.5 rounded-lg bg-white/10 text-[11px] font-bold text-white">15타임째</span>
+            <span class="text-xs font-semibold text-cyan-300">17:00 ~ 17:30 마감 포스트</span>
+            <span class="px-2 py-0.5 rounded-lg bg-white/10 text-[11px] font-bold">15타임째</span>
           </div>
           <div class="mt-2.5 flex items-baseline gap-2">
-            <span id="closingPostName" class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">-</span>
+            <span id="closingPostName" class="text-2xl sm:text-3xl font-extrabold">-</span>
             <span id="closingPostTag" class="hidden px-2 py-0.5 rounded-lg bg-emerald-500/20 text-emerald-300 text-xs font-bold border border-emerald-400/30">휴식 마감</span>
           </div>
         </div>
@@ -167,31 +144,23 @@
 
       <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 flex flex-col justify-between">
         <div>
-          <div class="flex items-center justify-between gap-2 mb-2">
-            <label for="compareWorkerSelect" class="text-xs font-bold text-slate-700 flex items-center gap-1.5">
-              <svg class="w-4 h-4 text-teal-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
-              </svg>
-              <span>특정 동료와 휴식 겹침 확인</span>
-            </label>
-          </div>
+          <label for="compareWorkerSelect" class="block text-xs font-bold text-slate-700 mb-2">특정 동료와 휴식 겹침 확인</label>
           <select id="compareWorkerSelect" class="w-full px-3 py-2 text-xs font-bold bg-slate-50 border border-slate-300 rounded-xl text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500"></select>
         </div>
-
         <div id="compareResultBox" class="mt-3 p-3 rounded-xl bg-slate-50 border border-slate-200/70 text-xs"></div>
       </div>
     </section>
 
+    <!-- 3. My Breaks -->
     <section class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80">
-      <div class="flex items-center justify-between mb-3">
-        <div class="flex items-center gap-2">
-          <span class="px-2 py-0.5 rounded-lg bg-emerald-100 text-emerald-800 text-xs font-extrabold">휴식 타임</span>
-          <h2 class="text-sm font-bold text-slate-800"><span id="breakSectionWorkerName" class="text-sky-700">진민호</span>님의 휴식 및 겹치는 인원</h2>
-        </div>
+      <div class="flex items-center gap-2 mb-3">
+        <span class="px-2 py-0.5 rounded-lg bg-emerald-100 text-emerald-800 text-xs font-extrabold">휴식 타임</span>
+        <h2 class="text-sm font-bold text-slate-800"><span id="breakSectionWorkerName" class="text-sky-700">진민호</span>님의 휴식 및 함께 쉬는 인원</h2>
       </div>
       <div id="myBreaksList" class="space-y-2.5"></div>
     </section>
 
+    <!-- 4. Timeline & Full Table -->
     <section class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
       <div class="grid grid-cols-2 bg-slate-100 p-1.5 border-b border-slate-200/80">
         <button id="tabMyTimelineBtn" type="button" class="py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold bg-white text-sky-700 shadow-sm transition">
@@ -201,18 +170,10 @@
           전체 근무자 시간표
         </button>
       </div>
-
       <div id="myTimelineView" class="p-4">
         <div id="timelineRowsContainer" class="space-y-2"></div>
       </div>
-
       <div id="fullMatrixView" class="hidden">
-        <div class="p-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between text-[11px] text-slate-500">
-          <span>좌우로 스크롤하여 전체 근무자의 이동 경로를 확인하세요.</span>
-          <span class="inline-flex items-center gap-1 font-semibold text-emerald-700">
-            <span class="w-2.5 h-2.5 rounded-sm bg-emerald-200 inline-block"></span> 휴식
-          </span>
-        </div>
         <div class="overflow-x-auto max-h-[540px]">
           <table id="fullMatrixTable" class="w-full text-left border-collapse text-xs whitespace-nowrap"></table>
         </div>
@@ -222,7 +183,6 @@
   </main>
 
   <script>
-    const API_KEY_STORAGE = "waterpark_gemini_api_key_v1";
     const DEFAULT_DATE_LABEL = "12월 2일 수요일";
     const DEFAULT_ROSTER = [
       { post: "힐링스파", worker: "진민호" },
@@ -239,26 +199,15 @@
 
     function generateTimeSlots() {
       const slots = [];
-      let startMinutes = 10 * 60;
-      const endMinutes = 17 * 60 + 30;
-      let index = 0;
-
-      while (startMinutes < endMinutes) {
-        const nextMinutes = startMinutes + 30;
-        const formatTime = (m) => {
-          const hh = String(Math.floor(m / 60)).padStart(2, "0");
-          const mm = String(m % 60).padStart(2, "0");
-          return `${hh}:${mm}`;
-        };
-        slots.push({
-          index,
-          start: formatTime(startMinutes),
-          end: formatTime(nextMinutes),
-          label: `${formatTime(startMinutes)}~${formatTime(nextMinutes)}`,
-          isClosing: nextMinutes === endMinutes
-        });
-        startMinutes = nextMinutes;
-        index++;
+      let start = 10 * 60;
+      const end = 17 * 60 + 30;
+      let idx = 0;
+      while (start < end) {
+        const next = start + 30;
+        const fmt = (m) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+        slots.push({ index: idx, label: `${fmt(start)}~${fmt(next)}`, isClosing: next === end });
+        start = next;
+        idx++;
       }
       return slots;
     }
@@ -269,695 +218,268 @@
       dateLabel: DEFAULT_DATE_LABEL,
       roster: JSON.parse(JSON.stringify(DEFAULT_ROSTER)),
       selectedWorkerIndex: 0,
-      compareWorkerIndex: 1,
-      activeTab: "myTimeline",
-      isRosterPanelOpen: false
+      compareWorkerIndex: 1
     };
 
-    function cleanApiKey(raw) {
-      return String(raw || "").replace(/\s+/g, "").trim();
-    }
+    const isBreakPost = (p) => typeof p === "string" && p.includes("휴식");
+    const escapeHtml = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    const fmtDur = (c) => {
+      const m = c * 30;
+      const h = Math.floor(m / 60);
+      const r = m % 60;
+      return h && r ? `${h}시간 ${r}분` : h ? `${h}시간` : `${r}분`;
+    };
 
-    function getSavedApiKey() {
-      try {
-        return cleanApiKey(localStorage.getItem(API_KEY_STORAGE) || "");
-      } catch (e) {
-        return "";
-      }
-    }
-
-    function initApiKeyUI() {
-      const savedKey = getSavedApiKey();
-      const inputEl = document.getElementById("geminiApiKeyInput");
-      const statusEl = document.getElementById("apiKeyStatusText");
-      if (savedKey) {
-        inputEl.value = savedKey;
-        statusEl.textContent = "✅ API 키가 저장되어 있습니다. (" + savedKey.slice(0, 6) + "...)";
-        statusEl.className = "text-[11px] font-semibold text-emerald-700";
-      }
-    }
-
-    document.getElementById("saveApiKeyBtn").addEventListener("click", () => {
-      const inputEl = document.getElementById("geminiApiKeyInput");
-      const val = cleanApiKey(inputEl.value);
-      inputEl.value = val;
-      const statusEl = document.getElementById("apiKeyStatusText");
-      try {
-        if (!val) {
-          localStorage.removeItem(API_KEY_STORAGE);
-          statusEl.textContent = "저장된 API 키가 삭제되었습니다.";
-          statusEl.className = "text-[11px] text-amber-800/80";
-          showToast("API 키가 삭제되었습니다.", "info");
-          return;
-        }
-        localStorage.setItem(API_KEY_STORAGE, val);
-        statusEl.textContent = "✅ API 키가 저장되었습니다. (" + val.slice(0, 6) + "...)";
-        statusEl.className = "text-[11px] font-semibold text-emerald-700";
-        showToast("API 키가 저장되었습니다.", "success");
-      } catch (e) {
-        showToast("브라우저 저장소 접근이 차단되어 있습니다.", "error");
-      }
-    });
-
-    function isBreakPost(postName) {
-      return typeof postName === "string" && postName.includes("휴식");
-    }
-
-    function computeRotationSchedule(roster) {
-      const N = roster.length;
-      if (N === 0) return [];
-
+    function computeSchedule(roster) {
+      const n = roster.length;
+      if (!n) return [];
       return TIME_SLOTS.map((slot) => {
-        const assignments = roster.map((entry, workerIdx) => {
-          const postIdx = (workerIdx + slot.index) % N;
-          const postName = roster[postIdx].post.trim() || `포스트${postIdx + 1}`;
-          const workerName = entry.worker.trim() || `근무자${workerIdx + 1}`;
-          return {
-            workerIdx,
-            workerName,
-            postIdx,
-            postName,
-            isBreak: isBreakPost(postName)
-          };
+        const assignments = roster.map((entry, wIdx) => {
+          const pIdx = (wIdx + slot.index) % n;
+          const postName = roster[pIdx].post.trim() || `포스트${pIdx + 1}`;
+          const workerName = entry.worker.trim() || `근무자${wIdx + 1}`;
+          return { workerIdx: wIdx, workerName, postName, isBreak: isBreakPost(postName) };
         });
-
-        const breakers = assignments.filter((a) => a.isBreak);
-        return { ...slot, assignments, breakers };
+        return { ...slot, assignments, breakers: assignments.filter((a) => a.isBreak) };
       });
-    }
-
-    function formatDurationFromSlots(count) {
-      const totalMins = count * 30;
-      const hours = Math.floor(totalMins / 60);
-      const mins = totalMins % 60;
-      if (hours > 0 && mins > 0) return `${hours}시간 ${mins}분`;
-      if (hours > 0) return `${hours}시간`;
-      return `${mins}분`;
-    }
-
-    function escapeHtml(str) {
-      return String(str)
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
     }
 
     function renderAll() {
-      const N = state.roster.length;
-      if (N === 0) return;
-
-      if (state.selectedWorkerIndex >= N) state.selectedWorkerIndex = 0;
-      if (state.compareWorkerIndex >= N || state.compareWorkerIndex === state.selectedWorkerIndex) {
-        state.compareWorkerIndex = N > 1 ? (state.selectedWorkerIndex + 1) % N : 0;
+      const n = state.roster.length;
+      if (!n) return;
+      if (state.selectedWorkerIndex >= n) state.selectedWorkerIndex = 0;
+      if (state.compareWorkerIndex >= n || state.compareWorkerIndex === state.selectedWorkerIndex) {
+        state.compareWorkerIndex = n > 1 ? (state.selectedWorkerIndex + 1) % n : 0;
       }
-
-      document.getElementById("headerSubtitle").textContent =
-        `${state.dateLabel || "오늘 근무"} · 10:00~17:30 (30분 교대)`;
-
-      const schedule = computeRotationSchedule(state.roster);
-      renderRosterEditor();
-      renderWorkerSelector();
+      document.getElementById("headerSubtitle").textContent = `${state.dateLabel || "오늘 근무"} · 10:00~17:30 (30분 교대)`;
+      const schedule = computeSchedule(state.roster);
+      renderEditor();
+      renderWorkers();
       renderSummaryAndBreaks(schedule);
-      renderCompareSection(schedule);
-      renderMyTimeline(schedule);
-      renderFullMatrix(schedule);
+      renderCompare(schedule);
+      renderTimeline(schedule);
+      renderMatrix(schedule);
     }
 
-    function renderRosterEditor() {
-      const container = document.getElementById("rosterEditorList");
+    function renderEditor() {
       document.getElementById("dateLabelInput").value = state.dateLabel;
-
-      container.innerHTML = state.roster
-        .map(
-          (item, idx) => `
-          <div class="grid grid-cols-12 gap-2 items-center">
-            <div class="col-span-1 text-center text-xs font-extrabold text-slate-400">${idx + 1}</div>
-            <div class="col-span-5">
-              <input
-                type="text"
-                data-idx="${idx}"
-                data-field="post"
-                value="${escapeHtml(item.post)}"
-                placeholder="포스트명"
-                class="roster-input w-full px-2.5 py-2 text-xs font-semibold rounded-xl border ${
-                  isBreakPost(item.post)
-                    ? "bg-emerald-50/70 border-emerald-300 text-emerald-900"
-                    : "bg-slate-50 border-slate-300 text-slate-800"
-                } focus:outline-none focus:ring-2 focus:ring-sky-500"
-              />
-            </div>
-            <div class="col-span-5">
-              <input
-                type="text"
-                data-idx="${idx}"
-                data-field="worker"
-                value="${escapeHtml(item.worker)}"
-                placeholder="근무자 이름"
-                class="roster-input w-full px-2.5 py-2 text-xs font-bold rounded-xl bg-white border border-slate-300 text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500"
-              />
-            </div>
-            <div class="col-span-1 flex justify-center">
-              <button
-                type="button"
-                onclick="removePostRow(${idx})"
-                title="삭제"
-                class="w-7 h-7 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center transition ${
-                  state.roster.length <= 2 ? "opacity-30 pointer-events-none" : ""
-                }"
-              >
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-                </svg>
-              </button>
-            </div>
+      document.getElementById("rosterEditorList").innerHTML = state.roster.map((item, idx) => `
+        <div class="grid grid-cols-12 gap-2 items-center">
+          <div class="col-span-1 text-center text-xs font-extrabold text-slate-400">${idx + 1}</div>
+          <div class="col-span-5">
+            <input type="text" data-idx="${idx}" data-field="post" value="${escapeHtml(item.post)}" class="roster-input w-full px-2.5 py-2 text-xs font-semibold rounded-xl border ${isBreakPost(item.post) ? "bg-emerald-50/70 border-emerald-300 text-emerald-900" : "bg-slate-50 border-slate-300 text-slate-800"}">
           </div>
-        `
-        )
-        .join("");
+          <div class="col-span-5">
+            <input type="text" data-idx="${idx}" data-field="worker" value="${escapeHtml(item.worker)}" class="roster-input w-full px-2.5 py-2 text-xs font-bold rounded-xl bg-white border border-slate-300 text-slate-900">
+          </div>
+          <div class="col-span-1 flex justify-center">
+            <button type="button" onclick="removeRow(${idx})" class="w-7 h-7 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 ${state.roster.length <= 2 ? "opacity-30 pointer-events-none" : ""}">✕</button>
+          </div>
+        </div>
+      `).join("");
 
-      container.querySelectorAll(".roster-input").forEach((input) => {
-        input.addEventListener("input", (e) => {
-          const idx = Number(e.target.dataset.idx);
-          const field = e.target.dataset.field;
-          state.roster[idx][field] = e.target.value;
-
-          if (field === "post") {
-            if (isBreakPost(e.target.value)) {
-              e.target.classList.remove("bg-slate-50", "border-slate-300", "text-slate-800");
-              e.target.classList.add("bg-emerald-50/70", "border-emerald-300", "text-emerald-900");
-            } else {
-              e.target.classList.add("bg-slate-50", "border-slate-300", "text-slate-800");
-              e.target.classList.remove("bg-emerald-50/70", "border-emerald-300", "text-emerald-900");
-            }
-          }
-
-          const schedule = computeRotationSchedule(state.roster);
-          renderWorkerSelector();
+      document.querySelectorAll(".roster-input").forEach((el) => {
+        el.addEventListener("input", (e) => {
+          state.roster[Number(e.target.dataset.idx)][e.target.dataset.field] = e.target.value;
+          const schedule = computeSchedule(state.roster);
+          renderWorkers();
           renderSummaryAndBreaks(schedule);
-          renderCompareSection(schedule);
-          renderMyTimeline(schedule);
-          renderFullMatrix(schedule);
+          renderCompare(schedule);
+          renderTimeline(schedule);
+          renderMatrix(schedule);
         });
       });
     }
 
-    function renderWorkerSelector() {
-      const container = document.getElementById("workerSelectorContainer");
+    function renderWorkers() {
       document.getElementById("workerCountBadge").textContent = `총 ${state.roster.length}명`;
-
-      container.innerHTML = state.roster
-        .map((item, idx) => {
-          const name = item.worker.trim() || `근무자${idx + 1}`;
-          const isSelected = idx === state.selectedWorkerIndex;
-          return `
-            <button
-              type="button"
-              onclick="selectWorker(${idx})"
-              class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-1.5 ${
-                isSelected
-                  ? "bg-sky-600 text-white shadow-sm ring-2 ring-sky-600 ring-offset-1"
-                  : "bg-slate-100 hover:bg-slate-200/80 text-slate-700"
-              }"
-            >
-              <span>${escapeHtml(name)}</span>
-              <span class="text-[10px] font-medium ${isSelected ? "text-sky-200" : "text-slate-400"}">
-                ${escapeHtml(item.post.trim())}
-              </span>
-            </button>
-          `;
-        })
-        .join("");
+      document.getElementById("workerSelectorContainer").innerHTML = state.roster.map((item, idx) => {
+        const active = idx === state.selectedWorkerIndex;
+        return `
+          <button type="button" onclick="selectWorker(${idx})" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-1.5 ${active ? "bg-sky-600 text-white shadow-sm" : "bg-slate-100 hover:bg-slate-200 text-slate-700"}">
+            <span>${escapeHtml(item.worker.trim() || `근무자${idx + 1}`)}</span>
+            <span class="text-[10px] ${active ? "text-sky-200" : "text-slate-400"}">${escapeHtml(item.post.trim())}</span>
+          </button>
+        `;
+      }).join("");
     }
 
     function renderSummaryAndBreaks(schedule) {
-      const meIdx = state.selectedWorkerIndex;
-      const myName = state.roster[meIdx]?.worker.trim() || `근무자${meIdx + 1}`;
+      const me = state.selectedWorkerIndex;
+      const myName = state.roster[me]?.worker.trim() || `근무자${me + 1}`;
       document.getElementById("breakSectionWorkerName").textContent = myName;
 
-      const mySlots = schedule.map((slot) => ({
-        ...slot,
-        myAssignment: slot.assignments[meIdx]
-      }));
+      const mySlots = schedule.map((s) => ({ ...s, mine: s.assignments[me] }));
+      const closing = mySlots[mySlots.length - 1].mine;
+      document.getElementById("closingPostName").textContent = closing.postName;
+      document.getElementById("closingPostTag").classList.toggle("hidden", !closing.isBreak);
 
-      const closingSlot = mySlots[mySlots.length - 1];
-      document.getElementById("closingPostName").textContent = closingSlot.myAssignment.postName;
-      const closingTagEl = document.getElementById("closingPostTag");
-      if (closingSlot.myAssignment.isBreak) {
-        closingTagEl.classList.remove("hidden");
-      } else {
-        closingTagEl.classList.add("hidden");
-      }
+      const breaks = mySlots.filter((s) => s.mine.isBreak);
+      const workCnt = mySlots.length - breaks.length;
+      document.getElementById("shiftSummaryCounts").textContent = `근무 ${workCnt}타임 (${fmtDur(workCnt)}) · 휴식 ${breaks.length}타임 (${fmtDur(breaks.length)})`;
 
-      const breakSlots = mySlots.filter((s) => s.myAssignment.isBreak);
-      const workCount = mySlots.length - breakSlots.length;
-      const breakCount = breakSlots.length;
-
-      document.getElementById("shiftSummaryCounts").textContent =
-        `근무 ${workCount}타임 (${formatDurationFromSlots(workCount)}) · 휴식 ${breakCount}타임 (${formatDurationFromSlots(breakCount)})`;
-
-      const myBreaksContainer = document.getElementById("myBreaksList");
-      if (breakSlots.length === 0) {
-        myBreaksContainer.innerHTML = `<div class="p-4 rounded-xl bg-slate-50 text-center text-xs text-slate-500">배정된 휴식 포스트('휴식' 포함)가 없습니다.</div>`;
-        return;
-      }
-
-      myBreaksContainer.innerHTML = breakSlots
-        .map((slot) => {
-          const coBreakers = slot.breakers.filter((b) => b.workerIdx !== meIdx);
-          const coBreakersHtml =
-            coBreakers.length > 0
-              ? coBreakers
-                  .map(
-                    (cb) => `
-                    <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-emerald-200 text-emerald-900 text-xs font-bold shadow-2xs">
-                      <span>${escapeHtml(cb.workerName)}</span>
-                      <span class="text-[10px] font-medium text-emerald-600">(${escapeHtml(cb.postName)})</span>
-                    </span>
-                  `
-                  )
-                  .join("")
-              : `<span class="text-xs text-slate-400 font-medium">혼자 휴식</span>`;
-
-          return `
-            <div class="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <div class="flex items-center gap-2">
-                <span class="text-xs sm:text-sm font-extrabold text-emerald-950">${slot.label}</span>
-                <span class="px-2 py-0.5 rounded-md bg-emerald-600 text-white text-[11px] font-bold">${escapeHtml(slot.myAssignment.postName)}</span>
-                ${slot.isClosing ? `<span class="px-1.5 py-0.5 rounded-md bg-slate-800 text-white text-[10px] font-bold">마감</span>` : ""}
+      document.getElementById("myBreaksList").innerHTML = breaks.length
+        ? breaks.map((s) => {
+            const co = s.breakers.filter((b) => b.workerIdx !== me);
+            const coHtml = co.length
+              ? co.map((c) => `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-emerald-200 text-emerald-900 text-xs font-bold">${escapeHtml(c.workerName)} <span class="text-[10px] text-emerald-600">(${escapeHtml(c.postName)})</span></span>`).join("")
+              : `<span class="text-xs text-slate-400">혼자 휴식</span>`;
+            return `
+              <div class="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                  <span class="text-xs sm:text-sm font-extrabold text-emerald-950">${s.label}</span>
+                  <span class="px-2 py-0.5 rounded-md bg-emerald-600 text-white text-[11px] font-bold">${escapeHtml(s.mine.postName)}</span>
+                </div>
+                <div class="flex flex-wrap items-center gap-1.5"><span class="text-[11px] font-semibold text-emerald-700">함께 휴식:</span>${coHtml}</div>
               </div>
-              <div class="flex flex-wrap items-center gap-1.5">
-                <span class="text-[11px] font-semibold text-emerald-700 mr-0.5">함께 휴식:</span>
-                ${coBreakersHtml}
-              </div>
-            </div>
-          `;
-        })
-        .join("");
+            `;
+          }).join("")
+        : `<div class="p-4 rounded-xl bg-slate-50 text-center text-xs text-slate-500">배정된 휴식 포스트가 없습니다.</div>`;
     }
 
-    function renderCompareSection(schedule) {
-      const selectEl = document.getElementById("compareWorkerSelect");
-      const resultBox = document.getElementById("compareResultBox");
-      const meIdx = state.selectedWorkerIndex;
-
+    function renderCompare(schedule) {
+      const sel = document.getElementById("compareWorkerSelect");
+      const box = document.getElementById("compareResultBox");
+      const me = state.selectedWorkerIndex;
       if (state.roster.length <= 1) {
-        selectEl.innerHTML = `<option value="0">비교할 동료 없음</option>`;
-        resultBox.innerHTML = `<p class="text-slate-500">비교할 다른 근무자가 없습니다.</p>`;
+        sel.innerHTML = `<option value="0">동료 없음</option>`;
+        box.innerHTML = `<p class="text-slate-500">비교할 동료가 없습니다.</p>`;
         return;
       }
-
-      selectEl.innerHTML = state.roster
-        .map((item, idx) => {
-          if (idx === meIdx) return "";
-          const name = item.worker.trim() || `근무자${idx + 1}`;
-          const selectedAttr = idx === state.compareWorkerIndex ? "selected" : "";
-          return `<option value="${idx}" ${selectedAttr}>${escapeHtml(name)} (오픈: ${escapeHtml(item.post.trim())})</option>`;
-        })
-        .join("");
-
-      const targetIdx = state.compareWorkerIndex;
-      const myName = state.roster[meIdx]?.worker.trim() || `근무자${meIdx + 1}`;
-      const targetName = state.roster[targetIdx]?.worker.trim() || `근무자${targetIdx + 1}`;
-
-      const overlappingSlots = schedule.filter(
-        (slot) => slot.assignments[meIdx]?.isBreak && slot.assignments[targetIdx]?.isBreak
-      );
-
-      if (overlappingSlots.length === 0) {
-        resultBox.innerHTML = `
-          <div class="flex items-center gap-2 text-slate-600">
-            <span class="w-2 h-2 rounded-full bg-slate-400 shrink-0"></span>
-            <span><strong>${escapeHtml(myName)}</strong>님과 <strong>${escapeHtml(targetName)}</strong>님은 오늘 휴식이 겹치지 않습니다.</span>
-          </div>
-        `;
-      } else {
-        const badges = overlappingSlots
-          .map(
-            (s) => `
-            <span class="inline-block px-2 py-0.5 rounded-lg bg-teal-600 text-white font-bold text-[11px]">
-              ${s.label} (${escapeHtml(s.assignments[meIdx].postName)} / ${escapeHtml(s.assignments[targetIdx].postName)})
-            </span>
-          `
-          )
-          .join(" ");
-
-        resultBox.innerHTML = `
-          <div class="space-y-1.5">
-            <p class="font-bold text-teal-900">
-              총 <span class="text-teal-600 underline decoration-2">${overlappingSlots.length}타임 (${formatDurationFromSlots(overlappingSlots.length)})</span> 휴식이 겹칩니다!
-            </p>
-            <div class="flex flex-wrap gap-1">${badges}</div>
-          </div>
-        `;
-      }
+      sel.innerHTML = state.roster.map((item, idx) => idx === me ? "" : `<option value="${idx}" ${idx === state.compareWorkerIndex ? "selected" : ""}>${escapeHtml(item.worker.trim() || `근무자${idx + 1}`)} (${escapeHtml(item.post.trim())})</option>`).join("");
+      const target = state.compareWorkerIndex;
+      const overlap = schedule.filter((s) => s.assignments[me]?.isBreak && s.assignments[target]?.isBreak);
+      box.innerHTML = overlap.length
+        ? `<p class="font-bold text-teal-900 mb-1.5">총 ${overlap.length}타임 (${fmtDur(overlap.length)}) 겹침</p><div class="flex flex-wrap gap-1">${overlap.map((s) => `<span class="px-2 py-0.5 rounded-lg bg-teal-600 text-white font-bold text-[11px]">${s.label}</span>`).join("")}</div>`
+        : `<p class="text-slate-600">오늘 겹치는 휴식 타임이 없습니다.</p>`;
     }
 
-    function renderMyTimeline(schedule) {
-      const container = document.getElementById("timelineRowsContainer");
-      const meIdx = state.selectedWorkerIndex;
-
-      container.innerHTML = schedule
-        .map((slot) => {
-          const mine = slot.assignments[meIdx];
-          const coBreakers = mine.isBreak
-            ? slot.breakers.filter((b) => b.workerIdx !== meIdx).map((b) => b.workerName)
-            : [];
-
-          let rowClasses = "bg-slate-50/80 border-slate-200/80 text-slate-800";
-          if (mine.isBreak) rowClasses = "bg-emerald-50 border-emerald-200 text-emerald-950";
-          else if (slot.isClosing) rowClasses = "bg-sky-50 border-sky-300 text-sky-950";
-
-          return `
-            <div class="px-3.5 py-2.5 rounded-xl border ${rowClasses} flex items-center justify-between gap-2">
-              <div class="flex items-center gap-2.5">
-                <span class="text-[11px] font-bold text-slate-400 w-5 text-right">${slot.index + 1}</span>
-                <span class="text-xs sm:text-sm font-bold tracking-tight">${slot.label}</span>
-              </div>
-
-              <div class="flex items-center gap-2 flex-wrap justify-end">
-                ${
-                  coBreakers.length > 0
-                    ? `<span class="text-[11px] font-semibold text-emerald-700 bg-white/80 px-2 py-0.5 rounded-lg border border-emerald-200">+ ${escapeHtml(coBreakers.join(", "))}</span>`
-                    : ""
-                }
-                <span class="px-2.5 py-1 rounded-lg text-xs font-extrabold ${
-                  mine.isBreak
-                    ? "bg-emerald-600 text-white"
-                    : slot.isClosing
-                    ? "bg-slate-800 text-white"
-                    : "bg-white border border-slate-200 text-slate-800"
-                }">${escapeHtml(mine.postName)}</span>
-                ${slot.isClosing ? `<span class="px-2 py-0.5 rounded-md bg-rose-600 text-white text-[10px] font-extrabold">마감</span>` : ""}
-              </div>
+    function renderTimeline(schedule) {
+      const me = state.selectedWorkerIndex;
+      document.getElementById("timelineRowsContainer").innerHTML = schedule.map((s) => {
+        const mine = s.assignments[me];
+        const co = mine.isBreak ? s.breakers.filter((b) => b.workerIdx !== me).map((b) => b.workerName) : [];
+        const cls = mine.isBreak ? "bg-emerald-50 border-emerald-200 text-emerald-950" : s.isClosing ? "bg-sky-50 border-sky-300 text-sky-950" : "bg-slate-50/80 border-slate-200/80 text-slate-800";
+        return `
+          <div class="px-3.5 py-2.5 rounded-xl border ${cls} flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+              <span class="text-[11px] font-bold text-slate-400 w-5 text-right">${s.index + 1}</span>
+              <span class="text-xs sm:text-sm font-bold">${s.label}</span>
             </div>
-          `;
-        })
-        .join("");
+            <div class="flex items-center gap-2 flex-wrap justify-end">
+              ${co.length ? `<span class="text-[11px] font-semibold text-emerald-700 bg-white/80 px-2 py-0.5 rounded-lg border border-emerald-200">+ ${escapeHtml(co.join(", "))}</span>` : ""}
+              <span class="px-2.5 py-1 rounded-lg text-xs font-extrabold ${mine.isBreak ? "bg-emerald-600 text-white" : s.isClosing ? "bg-slate-800 text-white" : "bg-white border border-slate-200 text-slate-800"}">${escapeHtml(mine.postName)}</span>
+            </div>
+          </div>
+        `;
+      }).join("");
     }
 
-    function renderFullMatrix(schedule) {
-      const table = document.getElementById("fullMatrixTable");
-      const meIdx = state.selectedWorkerIndex;
-
-      const headerCells = state.roster
-        .map((item, idx) => {
-          const name = item.worker.trim() || `근무자${idx + 1}`;
-          const isMe = idx === meIdx;
-          return `
-            <th class="sticky top-0 z-10 px-3 py-2.5 font-extrabold border-b border-slate-200 ${
-              isMe ? "bg-sky-600 text-white" : "bg-slate-100 text-slate-800"
-            }">
-              <div>${escapeHtml(name)}</div>
-              <div class="text-[10px] font-normal ${isMe ? "text-sky-100" : "text-slate-400"}">${escapeHtml(item.post.trim())}</div>
-            </th>
-          `;
-        })
-        .join("");
-
-      const bodyRows = schedule
-        .map((slot) => {
-          const cells = slot.assignments
-            .map((a) => {
-              const isMe = a.workerIdx === meIdx;
-              let cellClass = "text-slate-700";
-              if (a.isBreak) cellClass = "bg-emerald-100/90 text-emerald-900 font-bold";
-              else if (isMe) cellClass = "bg-sky-50/80 text-sky-950 font-semibold";
-              return `<td class="px-3 py-2 border-b border-slate-100 ${cellClass}">${escapeHtml(a.postName)}</td>`;
-            })
-            .join("");
-
-          return `
-            <tr class="${slot.isClosing ? "bg-amber-50/40" : "hover:bg-slate-50"}">
-              <td class="sticky left-0 z-10 bg-white px-3 py-2 font-bold text-slate-700 border-b border-r border-slate-200">
-                ${slot.label}
-                ${slot.isClosing ? `<span class="ml-1 px-1.5 py-0.2 rounded bg-slate-800 text-white text-[9px]">마감</span>` : ""}
-              </td>
-              ${cells}
-            </tr>
-          `;
-        })
-        .join("");
-
-      table.innerHTML = `
-        <thead>
-          <tr>
-            <th class="sticky top-0 left-0 z-20 bg-slate-100 px-3 py-2.5 font-extrabold text-slate-700 border-b border-r border-slate-200">시간대</th>
-            ${headerCells}
-          </tr>
-        </thead>
-        <tbody>${bodyRows}</tbody>
-      `;
+    function renderMatrix(schedule) {
+      const me = state.selectedWorkerIndex;
+      const ths = state.roster.map((item, idx) => `<th class="sticky top-0 z-10 px-3 py-2.5 font-extrabold border-b border-slate-200 ${idx === me ? "bg-sky-600 text-white" : "bg-slate-100 text-slate-800"}">${escapeHtml(item.worker.trim() || `근무자${idx + 1}`)}</th>`).join("");
+      const trs = schedule.map((s) => `
+        <tr class="hover:bg-slate-50">
+          <td class="sticky left-0 z-10 bg-white px-3 py-2 font-bold text-slate-700 border-b border-r border-slate-200">${s.label}</td>
+          ${s.assignments.map((a) => `<td class="px-3 py-2 border-b border-slate-100 ${a.isBreak ? "bg-emerald-100/90 text-emerald-900 font-bold" : a.workerIdx === me ? "bg-sky-50/80 font-semibold" : "text-slate-700"}">${escapeHtml(a.postName)}</td>`).join("")}
+        </tr>
+      `).join("");
+      document.getElementById("fullMatrixTable").innerHTML = `<thead><tr><th class="sticky top-0 left-0 z-20 bg-slate-100 px-3 py-2.5 font-extrabold text-slate-700 border-b border-r border-slate-200">시간대</th>${ths}</tr></thead><tbody>${trs}</tbody>`;
     }
 
-    window.selectWorker = function (idx) {
-      state.selectedWorkerIndex = idx;
-      if (state.compareWorkerIndex === idx && state.roster.length > 1) {
-        state.compareWorkerIndex = (idx + 1) % state.roster.length;
-      }
-      renderAll();
-    };
+    window.selectWorker = (idx) => { state.selectedWorkerIndex = idx; renderAll(); };
+    window.removeRow = (idx) => { if (state.roster.length > 2) { state.roster.splice(idx, 1); renderAll(); } };
+    window.hideToast = () => document.getElementById("toastBanner").classList.add("hidden");
 
-    window.removePostRow = function (idx) {
-      if (state.roster.length <= 2) return;
-      state.roster.splice(idx, 1);
-      renderAll();
-    };
-
-    function showToast(message, type = "info") {
-      const banner = document.getElementById("toastBanner");
-      document.getElementById("toastMessage").textContent = message;
-      banner.classList.remove("hidden", "bg-slate-800", "bg-emerald-700", "bg-rose-600");
-      if (type === "success") banner.classList.add("bg-emerald-700");
-      else if (type === "error") banner.classList.add("bg-rose-600");
-      else banner.classList.add("bg-slate-800");
-
-      clearTimeout(window._toastTimer);
-      window._toastTimer = setTimeout(hideToast, 6500);
+    function showToast(msg, type = "info") {
+      const el = document.getElementById("toastBanner");
+      document.getElementById("toastMessage").textContent = msg;
+      el.classList.remove("hidden", "bg-slate-800", "bg-emerald-700", "bg-rose-600");
+      el.classList.add(type === "success" ? "bg-emerald-700" : type === "error" ? "bg-rose-600" : "bg-slate-800");
+      clearTimeout(window._tt);
+      window._tt = setTimeout(window.hideToast, 4000);
     }
-
-    window.hideToast = function () {
-      document.getElementById("toastBanner").classList.add("hidden");
-    };
 
     document.getElementById("toggleRosterBtn").addEventListener("click", () => {
-      state.isRosterPanelOpen = !state.isRosterPanelOpen;
-      document.getElementById("rosterSetupPanel").classList.toggle("hidden", !state.isRosterPanelOpen);
-      document.getElementById("toggleRosterText").textContent = state.isRosterPanelOpen ? "닫기" : "출근표 수정";
+      const hidden = document.getElementById("rosterSetupPanel").classList.toggle("hidden");
+      document.getElementById("toggleRosterText").textContent = hidden ? "출근표 수정" : "닫기";
     });
-
     document.getElementById("closeRosterPanelBtn").addEventListener("click", () => {
-      state.isRosterPanelOpen = false;
       document.getElementById("rosterSetupPanel").classList.add("hidden");
       document.getElementById("toggleRosterText").textContent = "출근표 수정";
     });
-
     document.getElementById("dateLabelInput").addEventListener("input", (e) => {
       state.dateLabel = e.target.value;
       document.getElementById("headerSubtitle").textContent = `${state.dateLabel || "오늘 근무"} · 10:00~17:30 (30분 교대)`;
     });
-
     document.getElementById("addPostRowBtn").addEventListener("click", () => {
       state.roster.push({ post: `포스트${state.roster.length + 1}`, worker: `근무자${state.roster.length + 1}` });
       renderAll();
     });
-
     document.getElementById("resetDefaultBtn").addEventListener("click", () => {
       state.dateLabel = DEFAULT_DATE_LABEL;
       state.roster = JSON.parse(JSON.stringify(DEFAULT_ROSTER));
       state.selectedWorkerIndex = 0;
-      state.compareWorkerIndex = 1;
       renderAll();
-      showToast("12월 2일 예시 출근표로 초기화되었습니다.", "info");
+      showToast("예시 출근표로 초기화했습니다.", "info");
     });
-
     document.getElementById("compareWorkerSelect").addEventListener("change", (e) => {
       state.compareWorkerIndex = Number(e.target.value);
-      renderCompareSection(computeRotationSchedule(state.roster));
+      renderCompare(computeSchedule(state.roster));
     });
 
-    const tabMyBtn = document.getElementById("tabMyTimelineBtn");
-    const tabFullBtn = document.getElementById("tabFullMatrixBtn");
-    const myView = document.getElementById("myTimelineView");
-    const fullView = document.getElementById("fullMatrixView");
-
-    tabMyBtn.addEventListener("click", () => {
-      state.activeTab = "myTimeline";
-      tabMyBtn.classList.add("bg-white", "text-sky-700", "shadow-sm");
-      tabMyBtn.classList.remove("text-slate-600");
-      tabFullBtn.classList.remove("bg-white", "text-sky-700", "shadow-sm");
-      tabFullBtn.classList.add("text-slate-600");
-      myView.classList.remove("hidden");
-      fullView.classList.add("hidden");
+    document.getElementById("applyPastedRosterBtn").addEventListener("click", () => {
+      const raw = document.getElementById("pasteRosterText").value.trim();
+      if (!raw) return showToast("붙여넣을 명단 텍스트를 입력하세요.", "error");
+      const chunks = raw.split(/[\n/,]+/).map((s) => s.trim()).filter(Boolean);
+      const parsed = [];
+      for (const c of chunks) {
+        const parts = c.split(/\s+/);
+        if (parts.length >= 2) {
+          const worker = parts.pop();
+          parsed.push({ post: parts.join(" "), worker });
+        }
+      }
+      if (parsed.length < 2) return showToast("포스트와 이름을 띄어쓰기로 구분해 2명 이상 입력하세요.", "error");
+      state.roster = parsed;
+      state.selectedWorkerIndex = 0;
+      renderAll();
+      showToast(`${parsed.length}명 명단이 반영되었습니다.`, "success");
     });
 
-    tabFullBtn.addEventListener("click", () => {
-      state.activeTab = "fullMatrix";
-      tabFullBtn.classList.add("bg-white", "text-sky-700", "shadow-sm");
-      tabFullBtn.classList.remove("text-slate-600");
-      tabMyBtn.classList.remove("bg-white", "text-sky-700", "shadow-sm");
-      tabMyBtn.classList.add("text-slate-600");
-      fullView.classList.remove("hidden");
-      myView.classList.add("hidden");
-    });
-
-    function fileToBase64(file) {
-      return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => {
-          const result = reader.result;
-          resolve({ base64Data: result.split(",")[1], mimeType: file.type || "image/jpeg" });
-        };
-        reader.onerror = (err) => reject(err);
-        reader.readAsDataURL(file);
+    document.getElementById("copySummaryBtn").addEventListener("click", async () => {
+      const me = state.selectedWorkerIndex;
+      const myName = state.roster[me]?.worker.trim() || `근무자${me + 1}`;
+      const schedule = computeSchedule(state.roster);
+      const breaks = schedule.filter((s) => s.assignments[me]?.isBreak).map((s) => {
+        const co = s.breakers.filter((b) => b.workerIdx !== me).map((b) => b.workerName);
+        return `- ${s.label} (${s.assignments[me].postName})${co.length ? ` / 함께: ${co.join(", ")}` : ""}`;
       });
-    }
-
-    async function resolveAvailableModel(apiKey) {
-      const candidates = [
-        "gemini-3.5-flash-lite"
-      ];
+      const closing = schedule[schedule.length - 1].assignments[me].postName;
+      const text = `[${state.dateLabel} - ${myName}]\n휴식:\n${breaks.length ? breaks.join("\n") : "- 없음"}\n마감: ${closing} (17:00~17:30)`;
       try {
-        const listRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`);
-        if (listRes.ok) {
-          const listData = await listRes.json();
-          const models = Array.isArray(listData.models) ? listData.models : [];
-          const supported = models
-            .filter((m) => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes("generateContent"))
-            .map((m) => String(m.name || "").replace(/^models\//, ""));
-
-          for (const pref of candidates) {
-            if (supported.includes(pref)) return pref;
-          }
-          const flashLiteModel = supported.find((name) => name.includes("3.5-flash-lite") || name.includes("flash-lite"));
-          if (flashLiteModel) return flashLiteModel;
-          const flashModel = supported.find((name) => name.includes("flash"));
-          if (flashModel) return flashModel;
-          if (supported.length > 0) return supported[0];
-        }
-      } catch (e) {}
-      return "gemini-3.5-flash-lite";
-    }
-
-    document.getElementById("ocrImageInput").addEventListener("change", async (e) => {
-      const file = e.target.files?.[0];
-      if (!file) return;
-
-      const inputEl = document.getElementById("geminiApiKeyInput");
-      const typedKey = cleanApiKey(inputEl.value);
-      const apiKey = typedKey || getSavedApiKey();
-
-      if (!apiKey) {
-        showToast("먼저 위의 Gemini API 키를 입력하고 '키 저장'을 눌러주세요.", "error");
-        inputEl.focus();
-        e.target.value = "";
-        return;
-      }
-
-      if (typedKey) {
-        inputEl.value = typedKey;
-        try {
-          localStorage.setItem(API_KEY_STORAGE, typedKey);
-          initApiKeyUI();
-        } catch (err) {}
-      }
-
-      const loadingBox = document.getElementById("ocrLoadingBox");
-      const statusTitle = document.getElementById("ocrStatusTitle");
-      loadingBox.classList.remove("hidden");
-      statusTitle.textContent = "사용 가능한 Gemini 모델 확인 중...";
-
-      try {
-        const modelName = await resolveAvailableModel(apiKey);
-        statusTitle.textContent = `AI(${modelName})가 근무표 이미지를 분석 중입니다...`;
-
-        const { base64Data, mimeType } = await fileToBase64(file);
-        const promptText = `
-이 이미지는 워터파크 일일 근무표입니다.
-다음 정보를 추출해 JSON으로만 답해주세요:
-1. dateLabel: 상단 날짜 텍스트 (예: "12월 2일 수요일")
-2. generalPosts: '일반 포스트' 줄에 있는 칸들을 왼쪽부터 오른쪽 순서대로 모두 추출한 배열.
-   - 각 항목은 { "post": "포스트명", "worker": "근무자이름" } 형태입니다.
-   - 아래쪽 '슬라이드' 줄은 제외하고 '일반 포스트' 줄만 순서대로 추출하세요.
-   - '(지원)' 같은 표기는 이름에 그대로 포함하세요.
-        `.trim();
-
-        const payload = {
-          contents: [
-            {
-              role: "user",
-              parts: [
-                { text: promptText },
-                { inlineData: { mimeType, data: base64Data } }
-              ]
-            }
-          ],
-          generationConfig: {
-            responseMimeType: "application/json",
-            responseSchema: {
-              type: "OBJECT",
-              properties: {
-                dateLabel: { type: "STRING" },
-                generalPosts: {
-                  type: "ARRAY",
-                  items: {
-                    type: "OBJECT",
-                    properties: {
-                      post: { type: "STRING" },
-                      worker: { type: "STRING" }
-                    },
-                    required: ["post", "worker"]
-                  }
-                }
-              },
-              required: ["dateLabel", "generalPosts"]
-            }
-          }
-        };
-
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(apiKey)}`;
-        const response = await fetch(url, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload)
-        });
-
-        const data = await response.json().catch(() => ({}));
-        if (!response.ok) {
-          const detail = data?.error?.message || `HTTP ${response.status}`;
-          throw new Error(`(${response.status}) ${detail}`);
-        }
-
-        const jsonText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-        if (!jsonText) {
-          throw new Error("응답 본문이 비어 있습니다.");
-        }
-
-        const parsed = JSON.parse(jsonText);
-        if (!Array.isArray(parsed.generalPosts) || parsed.generalPosts.length < 2) {
-          throw new Error("일반 포스트 인원을 추출하지 못했습니다.");
-        }
-
-        state.dateLabel = parsed.dateLabel || "오늘 근무";
-        state.roster = parsed.generalPosts.map((item) => ({
-          post: String(item.post || "").trim(),
-          worker: String(item.worker || "").trim()
-        }));
-        state.selectedWorkerIndex = 0;
-        state.compareWorkerIndex = state.roster.length > 1 ? 1 : 0;
-
-        renderAll();
-        showToast(`근무표 인식 완료! (${state.roster.length}명 불러옴)`, "success");
-      } catch (err) {
-        console.error(err);
-        showToast(`API 오류: ${err.message || "알 수 없는 오류"}`, "error");
-      } finally {
-        loadingBox.classList.add("hidden");
-        e.target.value = "";
+        await navigator.clipboard.writeText(text);
+        showToast("요약이 클립보드에 복사되었습니다.", "success");
+      } catch {
+        showToast("복사 권한을 허용해 주세요.", "error");
       }
     });
 
-    initApiKeyUI();
+    const tabMy = document.getElementById("tabMyTimelineBtn");
+    const tabFull = document.getElementById("tabFullMatrixBtn");
+    tabMy.addEventListener("click", () => {
+      tabMy.className = "py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold bg-white text-sky-700 shadow-sm transition";
+      tabFull.className = "py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition";
+      document.getElementById("myTimelineView").classList.remove("hidden");
+      document.getElementById("fullMatrixView").classList.add("hidden");
+    });
+    tabFull.addEventListener("click", () => {
+      tabFull.className = "py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold bg-white text-sky-700 shadow-sm transition";
+      tabMy.className = "py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition";
+      document.getElementById("fullMatrixView").classList.remove("hidden");
+      document.getElementById("myTimelineView").classList.add("hidden");
+    });
+
     renderAll();
   </script>
 </body>
@@ -965,4 +487,4 @@
 
 
 
-반영 후에도 다른 응답 코드나 메시지가 뜨면 그대로 알려주세요.
+바로 저장하시고 써보시면 됩니다. 혹시 불편한 점이나 추가하고 싶은 버튼 있으면 말씀해 주세요.
