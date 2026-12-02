@@ -815,7 +815,7 @@
 
     async function resolveAvailableModel(apiKey) {
       const candidates = [
-        "gemini-2.5-flash",
+        "gemini-3.5-flash-lite",
         "gemini-2.0-flash",
         "gemini-1.5-flash"
       ];
@@ -831,12 +831,14 @@
           for (const pref of candidates) {
             if (supported.includes(pref)) return pref;
           }
+          const flashLiteModel = supported.find((name) => name.includes("3.5-flash-lite") || name.includes("flash-lite"));
+          if (flashLiteModel) return flashLiteModel;
           const flashModel = supported.find((name) => name.includes("flash"));
           if (flashModel) return flashModel;
           if (supported.length > 0) return supported[0];
         }
       } catch (e) {}
-      return "gemini-2.5-flash";
+      return "gemini-3.5-flash-lite";
     }
 
     document.getElementById("ocrImageInput").addEventListener("change", async (e) => {
@@ -963,3 +965,6 @@
 </body>
 </html>
 
+
+
+반영 후에도 다른 응답 코드나 메시지가 뜨면 그대로 알려주세요.
