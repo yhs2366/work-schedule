@@ -31,7 +31,7 @@
         </div>
         <div class="truncate">
           <h1 class="text-base sm:text-lg font-extrabold tracking-tight leading-tight truncate">워터파크 로테이션 계산기</h1>
-          <p id="headerSubtitle" class="text-xs text-cyan-100/90 font-medium truncate">12월 2일 수요일 · 10:00~17:30 (30분 교대)</p>
+          <p id="headerSubtitle" class="text-xs text-cyan-100/90 font-medium truncate">11월 29일 일요일 · 10:00~17:30 (30분 교대)</p>
         </div>
       </div>
 
@@ -59,7 +59,7 @@
       <div class="p-4 bg-slate-50 border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 class="text-sm font-bold text-slate-800">출근표 설정 (10:00 오픈 순환 순서)</h2>
-          <p class="text-xs text-slate-500 mt-0.5">일반 포스트 가로 줄만 자른 사진을 올리면 API 키 없이 자동 인식합니다.</p>
+          <p class="text-xs text-slate-500 mt-0.5">왼쪽 '일반 포스트' 칸을 제외한 순수 포스트 띠 사진을 올리면 자동 인식합니다.</p>
         </div>
 
         <div class="flex items-center gap-2">
@@ -106,7 +106,7 @@
       <!-- Date Input -->
       <div class="px-4 pt-3 pb-1 flex items-center gap-2">
         <label for="dateLabelInput" class="text-xs font-bold text-slate-600 shrink-0">근무 일자:</label>
-        <input id="dateLabelInput" type="text" value="12월 2일 수요일" class="w-full sm:w-64 px-3 py-1.5 text-xs font-medium bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-500">
+        <input id="dateLabelInput" type="text" value="11월 29일 일요일" class="w-full sm:w-64 px-3 py-1.5 text-xs font-medium bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-500">
       </div>
 
       <!-- Row Editor -->
@@ -137,7 +137,7 @@
           <span class="inline-block w-2 h-2 rounded-full bg-sky-600"></span>
           <h2 class="text-sm font-bold text-slate-800">내 이름 선택</h2>
         </div>
-        <span id="workerCountBadge" class="text-[11px] font-semibold px-2 py-0.5 rounded-lg bg-slate-100 text-slate-600">총 10명</span>
+        <span id="workerCountBadge" class="text-[11px] font-semibold px-2 py-0.5 rounded-lg bg-slate-100 text-slate-600">총 11명</span>
       </div>
       <div id="workerSelectorContainer" class="flex flex-wrap gap-2"></div>
     </section>
@@ -174,7 +174,7 @@
     <section class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80">
       <div class="flex items-center gap-2 mb-3">
         <span class="px-2 py-0.5 rounded-lg bg-emerald-100 text-emerald-800 text-xs font-extrabold">휴식 타임</span>
-        <h2 class="text-sm font-bold text-slate-800"><span id="breakSectionWorkerName" class="text-sky-700">진민호</span>님의 휴식 및 함께 쉬는 인원</h2>
+        <h2 class="text-sm font-bold text-slate-800"><span id="breakSectionWorkerName" class="text-sky-700">양현서</span>님의 휴식 및 함께 쉬는 인원</h2>
       </div>
       <div id="myBreaksList" class="space-y-2.5"></div>
     </section>
@@ -202,18 +202,19 @@
   </main>
 
   <script>
-    const DEFAULT_DATE_LABEL = "12월 2일 수요일";
+    const DEFAULT_DATE_LABEL = "11월 29일 일요일";
     const DEFAULT_ROSTER = [
-      { post: "힐링스파", worker: "진민호" },
-      { post: "바데1", worker: "김도은" },
-      { post: "휴식1", worker: "정지원" },
-      { post: "유수1", worker: "손주하" },
-      { post: "유수4", worker: "오인환" },
-      { post: "수영장/유수3", worker: "홍태근" },
-      { post: "휴식2", worker: "김태욱" },
-      { post: "수영장/유수2", worker: "안지연" },
-      { post: "파도풀", worker: "송태민" },
-      { post: "휴식3", worker: "김태민(지원)" }
+      { post: "힐링스파", worker: "정동욱" },
+      { post: "바데1", worker: "김연정" },
+      { post: "유수4", worker: "손주하" },
+      { post: "휴식1", worker: "정지원(주말)" },
+      { post: "바데2", worker: "박지현" },
+      { post: "유수1", worker: "한다은" },
+      { post: "수영장/유수2", worker: "오인환" },
+      { post: "휴식2", worker: "송태민" },
+      { post: "수영장/유수3", worker: "양현서" },
+      { post: "파도풀", worker: "김도은" },
+      { post: "휴식3", worker: "안지연" }
     ];
 
     function generateTimeSlots() {
@@ -236,8 +237,8 @@
     let state = {
       dateLabel: DEFAULT_DATE_LABEL,
       roster: JSON.parse(JSON.stringify(DEFAULT_ROSTER)),
-      selectedWorkerIndex: 0,
-      compareWorkerIndex: 1
+      selectedWorkerIndex: 8,
+      compareWorkerIndex: 0
     };
 
     const isBreakPost = (p) => typeof p === "string" && p.includes("휴식");
@@ -438,7 +439,8 @@
     document.getElementById("resetDefaultBtn").addEventListener("click", () => {
       state.dateLabel = DEFAULT_DATE_LABEL;
       state.roster = JSON.parse(JSON.stringify(DEFAULT_ROSTER));
-      state.selectedWorkerIndex = 0;
+      const myIdx = state.roster.findIndex((r) => r.worker.includes("양현서"));
+      state.selectedWorkerIndex = myIdx !== -1 ? myIdx : 0;
       renderAll();
       showToast("예시 출근표로 초기화했습니다.", "info");
     });
@@ -449,7 +451,7 @@
 
     /**
      * ============================================================================
-     * LOCAL BROWSER OCR (TESSERACT.JS + X-COORDINATE COLUMN CLUSTERING)
+     * LOCAL BROWSER OCR (순수 포스트 가로 띠 전용: 헤더 제외 11칸 기준)
      * ============================================================================
      */
     function loadImageElement(file) {
@@ -466,9 +468,8 @@
       });
     }
 
-    // OCR 인식률을 높이기 위해 2배 확대 + 그레이스케일 대비 보정
     function preprocessImageForOcr(img) {
-      const scale = img.width < 1400 ? 2 : 1.5;
+      const scale = img.width < 1600 ? 2.5 : 1.5;
       const canvas = document.createElement("canvas");
       canvas.width = Math.round(img.width * scale);
       canvas.height = Math.round(img.height * scale);
@@ -481,51 +482,21 @@
       const d = imageData.data;
       for (let i = 0; i < d.length; i += 4) {
         const gray = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
-        // 배경이 파란 상단 배너가 아니면 흰 배경 위 검은 글씨 대비 강화
-        const boosted = gray > 180 ? 255 : gray < 110 ? 0 : gray;
-        d[i] = boosted;
-        d[i + 1] = boosted;
-        d[i + 2] = boosted;
+        const adjusted = gray > 215 ? 255 : Math.max(0, Math.min(255, (gray - 128) * 1.35 + 128));
+        d[i] = adjusted;
+        d[i + 1] = adjusted;
+        d[i + 2] = adjusted;
       }
       ctx.putImageData(imageData, 0, 0);
       return { canvas, scale };
     }
 
     function parseCroppedStripFromWords(words, imgWidth, imgHeight) {
-      // 1) 상단 날짜 추출 (상단 42% 영역에 날짜 패턴이 있는 경우)
-      const topWords = words
-        .filter((w) => w.bbox.y0 < imgHeight * 0.45)
-        .sort((a, b) => a.bbox.x0 - b.bbox.x0);
-      const topLineText = topWords.map((w) => w.text).join(" ");
-      const dateMatch = topLineText.match(/(\d{1,2}\s*월\s*\d{1,2}\s*일)/);
-      const dayMatch = topLineText.match(/(월요일|화요일|수요일|목요일|금요일|토요일|일요일)/);
-      let dateLabel = "";
-      if (dateMatch) dateLabel += dateMatch[1].replace(/\s+/g, "").replace("월", "월 ");
-      if (dayMatch) dateLabel += (dateLabel ? " " : "") + dayMatch[1];
-
-      // 2) 일반 포스트 표 영역 단어 필터링
-      // 상단 배너가 함께 잘려 들어온 경우, '일반' / '포스트' / '힐링스파'의 Y좌표를 기준으로 본문 시작 Y 탐색
-      let tableTopY = 0;
-      const anchorWord = words.find((w) =>
-        /일반|포스|힐링|바데|유수|파도/.test(w.text)
-      );
-      if (anchorWord && anchorWord.bbox.y0 > imgHeight * 0.25) {
-        tableTopY = anchorWord.bbox.y0 - imgHeight * 0.08;
-      }
-
-      // 왼쪽 '일반 포스트 11명' 헤더 칸 제외 (보통 전체 너비의 왼쪽 12~14% 구간)
-      const headerRightX = imgWidth * 0.125;
-
       const cellWords = words
         .filter((w) => {
           const text = (w.text || "").trim();
           if (!text) return false;
-          if (/^[|Iㅣ\[\]{}()<>.,\-_=+]+$/.test(text)) return false;
-          const cx = (w.bbox.x0 + w.bbox.x1) / 2;
-          const cy = (w.bbox.y0 + w.bbox.y1) / 2;
-          if (cy < tableTopY) return false;
-          if (cx < headerRightX) return false;
-          if (/^(일반|포스트|포스|\d+명)$/.test(text)) return false;
+          if (/^[|Iㅣ\[\]{}()<>.,\-_=+~`^'"\\/:;]+$/.test(text)) return false;
           return true;
         })
         .map((w) => ({
@@ -540,66 +511,53 @@
         .sort((a, b) => a.cx - b.cx);
 
       if (cellWords.length < 2) {
-        return { dateLabel, roster: [] };
+        return { dateLabel: "", roster: [] };
       }
 
-      // 3) X좌표 인접성으로 세로 칸(Column) 그룹핑
-      // 11칸 기준 한 칸 너비는 약 imgWidth * 0.078 이므로 중심 X 차이가 한 칸의 55% 이내면 같은 칸
-      const colGapThreshold = imgWidth * 0.045;
+      const avgColWidth = imgWidth / 11;
+      const colGapThreshold = Math.max(imgWidth * 0.04, avgColWidth * 0.55);
       const columns = [];
 
       for (const item of cellWords) {
         const lastCol = columns[columns.length - 1];
         if (!lastCol || Math.abs(item.cx - lastCol.meanCx) > colGapThreshold) {
-          columns.push({
-            items: [item],
-            meanCx: item.cx
-          });
+          columns.push({ items: [item], meanCx: item.cx });
         } else {
           lastCol.items.push(item);
-          lastCol.meanCx =
-            lastCol.items.reduce((sum, it) => sum + it.cx, 0) / lastCol.items.length;
+          lastCol.meanCx = lastCol.items.reduce((sum, it) => sum + it.cx, 0) / lastCol.items.length;
         }
       }
 
-      // 4) 각 칸 내부에서 위쪽(포스트명)과 아래쪽(근무자명) 분리
-      const tableHeight = imgHeight - tableTopY;
-      const splitY = tableTopY + tableHeight * 0.54;
+      const splitY = imgHeight * 0.52;
 
       const roster = columns
         .map((col) => {
-          // 같은 줄 내에서는 왼쪽->오른쪽 순 정렬
           const sorted = col.items.sort((a, b) => a.y0 - b.y0 || a.x0 - b.x0);
           const postParts = [];
           const workerParts = [];
 
           for (const it of sorted) {
-            // 아래쪽 큰 글씨(근무자명)는 보통 글자 높이가 더 크거나 splitY 아래에 위치
-            const boxHeight = it.y1 - it.y0;
-            const isWorkerByPos = it.cy >= splitY;
-            const isWorkerBySize = boxHeight > tableHeight * 0.16 && it.cy > tableTopY + tableHeight * 0.42;
-
-            if (isWorkerByPos || isWorkerBySize) {
+            if (it.cy >= splitY) {
               workerParts.push(it.text);
             } else {
               postParts.push(it.text);
             }
           }
 
-          // 만약 한 줄만 인식됐을 때 보정
           if (postParts.length === 0 && workerParts.length >= 2) {
             postParts.push(workerParts.shift());
           } else if (workerParts.length === 0 && postParts.length >= 2) {
             workerParts.push(postParts.pop());
           }
 
-          const post = postParts.join("").replace(/\s+/g, "");
-          const worker = workerParts.join("").replace(/\s+/g, "");
-          return { post, worker };
+          return {
+            post: postParts.join("").replace(/\s+/g, ""),
+            worker: workerParts.join("").replace(/\s+/g, "")
+          };
         })
         .filter((row) => row.post || row.worker);
 
-      return { dateLabel, roster };
+      return { dateLabel: "", roster };
     }
 
     document.getElementById("ocrImageInput").addEventListener("change", async (e) => {
@@ -638,13 +596,12 @@
         });
 
         const words = result?.data?.words || [];
-        const { dateLabel, roster } = parseCroppedStripFromWords(words, canvas.width, canvas.height);
+        const { roster } = parseCroppedStripFromWords(words, canvas.width, canvas.height);
 
         if (roster.length < 2) {
-          throw new Error("일반 포스트 칸을 충분히 인식하지 못했습니다. '일반 포스트' 가로 줄이 선명하게 보이도록 잘라서 다시 올려주세요.");
+          throw new Error("포스트 칸을 충분히 인식하지 못했습니다. 가로 포스트 띠가 선명하게 보이도록 잘라서 다시 올려주세요.");
         }
 
-        if (dateLabel) state.dateLabel = dateLabel;
         state.roster = roster.map((r, i) => ({
           post: r.post || `포스트${i + 1}`,
           worker: r.worker || `근무자${i + 1}`
@@ -702,7 +659,3 @@
 </body>
 </html>
 
-
-
-
-* 인식 직후 바로 위에 **원본 이미지 미리보기**가 같이 뜨므로, 혹시 한 글자라도 삐끗한 이름이 있으면 미리보기를 보면서 그 칸만 바로 고치면 됩니다.
