@@ -1,4 +1,5 @@
-import { onRequest } from "./functions/api/analyze-roster.js";
+
+import { onRequest } from "./waterpark-github-final/functions/api/analyze-roster.js";
 
 export default {
   async fetch(request, env) {
