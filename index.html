@@ -622,3 +622,245 @@
       if (roster.length <= 2) {
         alert('최소 2명 이상의 인원이 필요합니다.');
         return;
+      }
+      roster.splice(idx, 1);
+      renderEditorList();
+    }
+
+    function applyRosterChanges() {
+      roster = roster.filter((r) => r.post.trim() !== '' || r.worker.trim() !== '');
+      if (roster.length < 2) {
+        alert('최소 2명 이상의 근무자를 입력해 주세요.');
+        return;
+      }
+      saveRoster();
+      init();
+      document.getElementById('editorPanel').classList.add('hidden');
+    }
+
+    function resetDefaultRoster() {
+      if (!confirm('12월 2일 수요일 기본 출근표 명단으로 초기화할까요?')) return;
+      roster = JSON.parse(JSON.stringify(DEFAULT_ROSTER));
+      selectedWorkerIdx = 0;
+      saveRoster();
+      init();
+    }
+
+    // ==========================================
+    // Tesseract.js 내장 OCR (API 키 불필요)
+    // ==========================================
+    async function handleImageUpload(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+
+      const statusBox = document.getElementById('ocrStatusBox');
+      const statusText = document.getElementById('ocrStatusText');
+      const progressPercent = document.getElementById('ocrProgressPercent');
+      const progressBar = document.getElementById('ocrProgressBar');
+      const previewImg = document.getElementById('ocrPreviewImg');
+
+      statusBox.classList.remove('hidden');
+      statusText.textContent = '이미지 전처리 중...';
+      progressPercent.textContent = '5%';
+      progressBar.style.width = '5%';
+
+      const imgUrl = URL.createObjectURL(file);
+      previewImg.src = imgUrl;
+      previewImg.classList.remove('hidden');
+
+      try {
+        if (typeof Tesseract === 'undefined') {
+          throw new Error('OCR 라이브러리를 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.');
+        }
+
+        const preprocessedCanvas = await preprocessImageForOCR(imgUrl);
+
+        const result = await Tesseract.recognize(preprocessedCanvas, 'kor+eng', {
+          logger: (m) => {
+            if (m.status === 'loading tesseract core' || m.status === 'loading language traineddata') {
+              statusText.textContent = '한국어 인식 엔진 다운로드 중 (최초 1회)...';
+              const p = Math.min(45, Math.round((m.progress || 0) * 45));
+              progressPercent.textContent = `${p}%`;
+              progressBar.style.width = `${p}%`;
+            } else if (m.status === 'recognizing text') {
+              statusText.textContent = '출근표 글자 분석 중...';
+              const p = 45 + Math.round((m.progress || 0) * 55);
+              progressPercent.textContent = `${p}%`;
+              progressBar.style.width = `${p}%`;
+            }
+          }
+        });
+
+        const parsed = parseScheduleFromTesseract(result.data, preprocessedCanvas.width, preprocessedCanvas.height);
+
+        if (parsed.length >= 2) {
+          roster = parsed;
+          selectedWorkerIdx = 0;
+          saveRoster();
+          renderEditorList();
+          renderWorkerChips();
+          renderBuddyOptions();
+          renderDashboard();
+          statusText.textContent = `✅ ${parsed.length}명 인식 완료! 오타가 있다면 아래 칸에서 수정해 주세요.`;
+          progressPercent.textContent = '100%';
+          progressBar.style.width = '100%';
+        } else {
+          statusText.textContent = '⚠️ 표 구조를 자동 분리하지 못했습니다. 일반 포스트 영역만 잘라서 다시 올리거나 아래에서 직접 수정해 주세요.';
+        }
+      } catch (err) {
+        console.error(err);
+        statusText.textContent = `❌ 인식 오류: ${err.message || '이미지를 분석할 수 없습니다.'}`;
+      } finally {
+        event.target.value = '';
+      }
+    }
+
+    // OCR 정확도 향상을 위한 2배 업스케일 + 고대비 흑백 전처리
+    function preprocessImageForOCR(src) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => {
+          const scale = img.width < 1200 ? 2.2 : 1.5;
+          const w = Math.round(img.width * scale);
+          const h = Math.round(img.height * scale);
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, w, h);
+
+          const imgData = ctx.getImageData(0, 0, w, h);
+          const d = imgData.data;
+          for (let i = 0; i < d.length; i += 4) {
+            const gray = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+            // 대비 강화
+            const enhanced = gray > 175 ? 255 : gray < 95 ? 0 : (gray - 95) * (255 / 80);
+            d[i] = d[i + 1] = d[i + 2] = enhanced;
+          }
+          ctx.putImageData(imgData, 0, 0);
+          resolve(canvas);
+        };
+        img.onerror = reject;
+        img.src = src;
+      });
+    }
+
+    // 워터파크 일일 근무표 전용 좌표 기반 파서
+    function parseScheduleFromTesseract(data, imgW, imgH) {
+      const words = (data.words || []).filter((w) => w.text && w.text.trim().length > 0);
+      if (words.length === 0) return [];
+
+      // 1. 기준 Y/X 경계 찾기 (상단 파란 헤더 & 하단 슬라이드 행 & 좌측 라벨 제외)
+      let topBoundY = 0;
+      let bottomBoundY = imgH;
+      let leftBoundX = 0;
+
+      for (const w of words) {
+        const t = w.text.replace(/\s+/g, '');
+        const cy = (w.bbox.y0 + w.bbox.y1) / 2;
+
+        // 상단 헤더 키워드 ('근무표', '요일', '시즌', '주중', '주말', '휴무')
+        if (/근무표|요일|시즌|주중|주말|휴무/.test(t) && cy < imgH * 0.45) {
+          topBoundY = Math.max(topBoundY, w.bbox.y1 + 4);
+        }
+        // 하단 '슬라이드' 행 시작점
+        if (/슬라이드/.test(t) && cy > imgH * 0.45) {
+          bottomBoundY = Math.min(bottomBoundY, w.bbox.y0 - 4);
+        }
+        // 좌측 '일반' / '포스트' / '10명' 라벨 박스 우측 경계
+        if (/일반|포스|10명|9명|11명|8명/.test(t) && w.bbox.x1 < imgW * 0.22 && cy >= topBoundY && cy <= bottomBoundY) {
+          leftBoundX = Math.max(leftBoundX, w.bbox.x1 + 4);
+        }
+      }
+
+      // 2. 일반 포스트 영역 내부 단어만 필터링
+      const targetWords = words.filter((w) => {
+        const cx = (w.bbox.x0 + w.bbox.x1) / 2;
+        const cy = (w.bbox.y0 + w.bbox.y1) / 2;
+        if (cy < topBoundY || cy > bottomBoundY) return false;
+        if (cx < leftBoundX) return false;
+        const clean = w.text.replace(/\s+/g, '');
+        if (/^(일반|포스트|포스|트|\d+명)$/.test(clean)) return false;
+        return true;
+      });
+
+      if (targetWords.length === 0) return [];
+
+      // 3. X좌표 기준으로 열(Column) 클러스터링
+      targetWords.sort((a, b) => (a.bbox.x0 + a.bbox.x1) / 2 - (b.bbox.x0 + b.bbox.x1) / 2);
+
+      const colThreshold = Math.max(35, (imgW - leftBoundX) / 14);
+      const columns = [];
+
+      for (const w of targetWords) {
+        const cx = (w.bbox.x0 + w.bbox.x1) / 2;
+        const lastCol = columns[columns.length - 1];
+        if (lastCol && Math.abs(cx - lastCol.centerX) < colThreshold) {
+          lastCol.items.push(w);
+          lastCol.centerX =
+            lastCol.items.reduce((sum, item) => sum + (item.bbox.x0 + item.bbox.x1) / 2, 0) /
+            lastCol.items.length;
+        } else {
+          columns.push({ centerX: cx, items: [w] });
+        }
+      }
+
+      // 4. 각 열 내부에서 위쪽(포스트명)과 아래쪽(근무자 이름) 분리
+      const parsedRoster = [];
+      for (const col of columns) {
+        col.items.sort((a, b) => a.bbox.y0 - b.bbox.y0);
+        if (col.items.length < 2) continue;
+
+        // 가장 큰 Y 간격을 기준으로 포스트명(상단)과 이름(하단) 분리
+        let splitIdx = 1;
+        let maxGap = -1;
+        for (let i = 1; i < col.items.length; i++) {
+          const gap = col.items[i].bbox.y0 - col.items[i - 1].bbox.y1;
+          if (gap > maxGap) {
+            maxGap = gap;
+            splitIdx = i;
+          }
+        }
+
+        const rawPost = col.items
+          .slice(0, splitIdx)
+          .map((i) => i.text)
+          .join('');
+        const rawWorker = col.items
+          .slice(splitIdx)
+          .map((i) => i.text)
+          .join('');
+
+        const cleanPost = normalizePostText(rawPost);
+        const cleanWorker = normalizeWorkerText(rawWorker);
+
+        if (cleanPost && cleanWorker) {
+          parsedRoster.push({ post: cleanPost, worker: cleanWorker });
+        }
+      }
+
+      return parsedRoster;
+    }
+
+    function normalizePostText(text) {
+      let t = text.replace(/\s+/g, '');
+      // 흔한 OCR 숫자/기호 오인식 보정
+      t = t
+        .replace(/바데[lIㅣ]/g, '바데1')
+        .replace(/휴식[lIㅣ]/g, '휴식1')
+        .replace(/유수[lIㅣ]/g, '유수1')
+        .replace(/힐링스따/g, '힐링스파');
+      return t;
+    }
+
+    function normalizeWorkerText(text) {
+      // 한글 사이의 불필요한 공백 및 줄바꿈으로 쪼개진 '(지원)' 병합
+      let t = text.replace(/\s+/g, '');
+      return t;
+    }
+
+    // 앱 시작
+    init();
+  </script>
+</body>
+</html>
