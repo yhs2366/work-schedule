@@ -53,12 +53,12 @@
 
   <main class="max-w-3xl mx-auto px-4 pt-4 space-y-4">
 
-    <!-- Roster Editor & Text Paste Parser -->
+    <!-- Roster Editor & OCR Text Paste Parser -->
     <section id="rosterSetupPanel" class="hidden bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
       <div class="p-4 bg-slate-50 border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 class="text-sm font-bold text-slate-800">출근표 설정 (10:00 오픈 순환 순서)</h2>
-          <p class="text-xs text-slate-500 mt-0.5">직접 수정하거나, 아래에 명단 텍스트를 붙여넣어 한 번에 반영하세요.</p>
+          <p class="text-xs text-slate-500 mt-0.5">카톡 사진 '글자 추출'로 복사한 내용을 그대로 붙여넣으세요.</p>
         </div>
         <button id="resetDefaultBtn" type="button" class="px-3 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-600 border border-slate-300 text-xs font-semibold transition">
           예시 초기화
@@ -66,20 +66,21 @@
       </div>
 
       <!-- Quick Text Paste Box -->
-      <div class="p-4 bg-sky-50/60 border-b border-sky-200/70 space-y-2">
+      <div class="p-4 bg-sky-50/70 border-b border-sky-200/70 space-y-2">
         <div class="flex items-center justify-between gap-2">
-          <label for="pasteRosterText" class="text-xs font-bold text-sky-950">📋 공지/추출 텍스트 빠른 입력</label>
-          <span class="text-[11px] text-sky-700">예: 힐링스파 진민호 / 바데1 김도은 / 휴식1 정지원</span>
+          <label for="pasteRosterText" class="text-xs font-bold text-sky-950">📋 카톡 글자 추출 전체 복붙 (줄바꿈 깨져도 자동 인식)</label>
+          <button id="clearPasteBtn" type="button" class="text-[11px] font-semibold text-slate-500 hover:text-slate-800">비우기</button>
         </div>
         <textarea
           id="pasteRosterText"
-          rows="3"
-          placeholder="힐링스파 진민호 / 바데1 김도은 / 휴식1 정지원 ... (줄바꿈이나 /, , 로 구분 가능)"
+          rows="4"
+          placeholder="카톡 근무표 사진에서 '글자 추출 -> 전체 복사' 한 내용을 그대로 붙여넣고 아래 버튼을 누르세요."
           class="w-full p-2.5 text-xs bg-white border border-sky-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-500"
         ></textarea>
-        <div class="flex justify-end">
-          <button id="applyPastedRosterBtn" type="button" class="px-3.5 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold transition">
-            텍스트로 명단 반영
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-[11px] text-sky-800">슬라이드·순찰·닥터피쉬는 자동 제외하고 일반 포스트만 추출합니다.</span>
+          <button id="applyPastedRosterBtn" type="button" class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold transition shrink-0">
+            자동 추출 및 반영
           </button>
         </div>
       </div>
@@ -197,6 +198,31 @@
       { post: "휴식3", worker: "김태민(지원)" }
     ];
 
+    // 일반 포스트 표준 순환 순서 (주말 바데2 포함 전체 기준)
+    const STANDARD_POST_ORDER = [
+      "힐링스파",
+      "바데1",
+      "휴식1",
+      "바데2",
+      "유수1",
+      "유수4",
+      "수영장/유수3",
+      "휴식2",
+      "수영장/유수2",
+      "파도풀",
+      "휴식3"
+    ];
+
+    // 일반 포스트로 인정하는 패턴
+    const GENERAL_POST_PATTERNS = [
+      /^힐링스파$/,
+      /^바데\d*$/,
+      /^휴식\d*$/,
+      /^유수\d+$/,
+      /^수영장\/유수\d+$/,
+      /^파도풀$/
+    ];
+
     function generateTimeSlots() {
       const slots = [];
       let start = 10 * 60;
@@ -229,6 +255,124 @@
       const r = m % 60;
       return h && r ? `${h}시간 ${r}분` : h ? `${h}시간` : `${r}분`;
     };
+
+    function isGeneralPostName(token) {
+      const cleaned = token.replace(/\s+/g, "");
+      return GENERAL_POST_PATTERNS.some((re) => re.test(cleaned));
+    }
+
+    function normalizePostName(token) {
+      return token.replace(/\s+/g, "");
+    }
+
+    /**
+     * 카톡 사진 OCR 복붙 텍스트 전용 파서
+     * - 끊어진 줄(수영장/유 + 수2, 정지원( + 주말)) 복원
+     * - 날짜 및 요일 추출
+     * - 일반 포스트 + 근무자 쌍만 추출 후 표준 로테이션 순서대로 정렬
+     */
+    function parseKakaoOcrText(rawText) {
+      // 1) 날짜 및 요일 추출
+      const dateMatch = rawText.match(/(\d{1,2}월\s*\d{1,2}일)/);
+      const dayMatch = rawText.match(/(월요일|화요일|수요일|목요일|금요일|토요일|일요일)/);
+      let extractedDate = "";
+      if (dateMatch) extractedDate += dateMatch[1].replace(/\s+/g, " ");
+      if (dayMatch) extractedDate += (extractedDate ? " " : "") + dayMatch[1];
+
+      // 2) 줄 단위 정리 및 쪼개진 토큰 병합
+      const rawLines = rawText
+        .split(/\r?\n/)
+        .map((line) => line.trim())
+        .filter(Boolean);
+
+      const mergedLines = [];
+      for (let i = 0; i < rawLines.length; i++) {
+        let cur = rawLines[i];
+        const next = rawLines[i + 1] || "";
+
+        // 괄호가 열리고 닫히지 않은 경우 다음 줄과 결합: "정지원(" + "주말)"
+        if (cur.includes("(") && !cur.includes(")") && next) {
+          cur = cur + next;
+          i++;
+        }
+        // "수영장/유" + "수2" 또는 "수영장/유" + "수3" 결합
+        else if (/^수영장\/유$/.test(cur) && /^수\d+$/.test(next)) {
+          cur = cur + next;
+          i++;
+        }
+        // "일반 포스" + "트" 또는 "이벤트/순" + "찰" 결합
+        else if ((cur === "일반 포스" && next === "트") || (cur === "이벤트/순" && next === "찰")) {
+          cur = cur + next;
+          i++;
+        }
+
+        mergedLines.push(cur);
+      }
+
+      // 3) 한 줄에 "포스트 이름"이 같이 붙어있는 경우도 분리
+      const tokens = [];
+      for (const line of mergedLines) {
+        // 예: "힐링스파 정동욱" 형태
+        const spaceParts = line.split(/\s+/);
+        if (spaceParts.length >= 2 && isGeneralPostName(spaceParts[0])) {
+          tokens.push(normalizePostName(spaceParts[0]));
+          tokens.push(spaceParts.slice(1).join(""));
+        } else {
+          tokens.push(line);
+        }
+      }
+
+      // 4) 일반 포스트 토큰 바로 다음에 오는 근무자 이름 매칭
+      const extractedPairs = [];
+      const ignoreWords = new Set([
+        "워터 운영 일일 근무표",
+        "일반 포스트",
+        "슬라이드",
+        "로테이션",
+        "오픈",
+        "휴무",
+        "로우시즌",
+        "주말",
+        "평일",
+        "요",
+        "..."
+      ]);
+
+      for (let i = 0; i < tokens.length - 1; i++) {
+        const postCandidate = normalizePostName(tokens[i]);
+        if (!isGeneralPostName(postCandidate)) continue;
+
+        const workerCandidate = tokens[i + 1].trim();
+        if (
+          !workerCandidate ||
+          ignoreWords.has(workerCandidate) ||
+          /^\d+명?$/.test(workerCandidate) ||
+          isGeneralPostName(workerCandidate)
+        ) {
+          continue;
+        }
+
+        extractedPairs.push({
+          post: postCandidate,
+          worker: workerCandidate
+        });
+        i++; // 이름 토큰 소비
+      }
+
+      // 5) 워터파크 일반 포스트 표준 순환 순서대로 정렬
+      extractedPairs.sort((a, b) => {
+        const idxA = STANDARD_POST_ORDER.indexOf(a.post);
+        const idxB = STANDARD_POST_ORDER.indexOf(b.post);
+        const orderA = idxA === -1 ? 999 : idxA;
+        const orderB = idxB === -1 ? 999 : idxB;
+        return orderA - orderB;
+      });
+
+      return {
+        dateLabel: extractedDate,
+        roster: extractedPairs
+      };
+    }
 
     function computeSchedule(roster) {
       const n = roster.length;
@@ -397,7 +541,7 @@
       el.classList.remove("hidden", "bg-slate-800", "bg-emerald-700", "bg-rose-600");
       el.classList.add(type === "success" ? "bg-emerald-700" : type === "error" ? "bg-rose-600" : "bg-slate-800");
       clearTimeout(window._tt);
-      window._tt = setTimeout(window.hideToast, 4000);
+      window._tt = setTimeout(window.hideToast, 4500);
     }
 
     document.getElementById("toggleRosterBtn").addEventListener("click", () => {
@@ -427,24 +571,27 @@
       state.compareWorkerIndex = Number(e.target.value);
       renderCompare(computeSchedule(state.roster));
     });
+    document.getElementById("clearPasteBtn").addEventListener("click", () => {
+      document.getElementById("pasteRosterText").value = "";
+    });
 
     document.getElementById("applyPastedRosterBtn").addEventListener("click", () => {
       const raw = document.getElementById("pasteRosterText").value.trim();
-      if (!raw) return showToast("붙여넣을 명단 텍스트를 입력하세요.", "error");
-      const chunks = raw.split(/[\n/,]+/).map((s) => s.trim()).filter(Boolean);
-      const parsed = [];
-      for (const c of chunks) {
-        const parts = c.split(/\s+/);
-        if (parts.length >= 2) {
-          const worker = parts.pop();
-          parsed.push({ post: parts.join(" "), worker });
-        }
+      if (!raw) return showToast("붙여넣을 텍스트를 먼저 입력하세요.", "error");
+
+      const { dateLabel, roster } = parseKakaoOcrText(raw);
+      if (roster.length < 2) {
+        return showToast("일반 포스트 명단을 찾지 못했습니다. 전체 복사한 텍스트가 맞는지 확인해 주세요.", "error");
       }
-      if (parsed.length < 2) return showToast("포스트와 이름을 띄어쓰기로 구분해 2명 이상 입력하세요.", "error");
-      state.roster = parsed;
-      state.selectedWorkerIndex = 0;
+
+      if (dateLabel) state.dateLabel = dateLabel;
+      state.roster = roster;
+
+      const myIdx = roster.findIndex((r) => r.worker.includes("양현서"));
+      state.selectedWorkerIndex = myIdx !== -1 ? myIdx : 0;
+
       renderAll();
-      showToast(`${parsed.length}명 명단이 반영되었습니다.`, "success");
+      showToast(`일반 포스트 ${roster.length}명 자동 추출 완료!`, "success");
     });
 
     document.getElementById("copySummaryBtn").addEventListener("click", async () => {
@@ -487,4 +634,3 @@
 
 
 
-바로 저장하시고 써보시면 됩니다. 혹시 불편한 점이나 추가하고 싶은 버튼 있으면 말씀해 주세요.
