@@ -1,0 +1,16 @@
+{
+  "id": "/",
+  "name": "워터파크 로테이션 계산기",
+  "short_name": "근무표 계산기",
+  "description": "AI 근무표 사진 인식 및 워터파크 근무·휴식 시간 계산기",
+  "lang": "ko-KR",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f1f5f9",
+  "theme_color": "#036b83",
+  "icons": [
+    { "src": "/icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
