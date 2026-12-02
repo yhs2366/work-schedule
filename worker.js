@@ -1,10 +1,15 @@
+import { onRequestPost } from "./waterpark-github-final/functions/api/analyze-roster.js";
+
 export default {
   async fetch(request, env) {
-    if (new URL(request.url).pathname === "/api/check-key") {
-      return Response.json({
-        keyExists: Boolean(env.GEMINI_API_KEY),
-        keyLength: env.GEMINI_API_KEY?.length || 0
-      });
+    const url = new URL(request.url);
+
+    if (url.pathname === "/api/analyze-roster") {
+      if (request.method !== "POST") {
+        return new Response("Method Not Allowed", { status: 405 });
+      }
+
+      return onRequestPost({ request, env });
     }
 
     return env.ASSETS.fetch(request);
